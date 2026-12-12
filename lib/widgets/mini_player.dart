@@ -32,62 +32,49 @@ class MiniPlayer extends StatelessWidget {
       child: song == null
           ? const SizedBox(width: double.infinity)
           : Material(
-              color: colors.surface2,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              clipBehavior: Clip.antiAlias,
+              color: Colors.transparent,
               child: InkWell(
                 onTap: () => _openPlayer(context),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _ProgressLine(player: controller.audioService.player),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.md,
-                        AppSpacing.sm,
-                        AppSpacing.sm,
-                        AppSpacing.sm,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: Row(
+                    children: [
+                      Hero(
+                        tag: 'artwork-${song.id}',
+                        flightShuttleBuilder: artworkFlightShuttle(song),
+                        child: _CurrentArtwork(
+                          key: ValueKey(ArtworkCache.keyOf(song)),
+                          song: song,
+                        ),
                       ),
-                      child: Row(
-                        children: [
-                          Hero(
-                            tag: 'artwork-${song.id}',
-                            flightShuttleBuilder: artworkFlightShuttle(song),
-                            child: _CurrentArtwork(
-                              key: ValueKey(ArtworkCache.keyOf(song)),
-                              song: song,
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ScrollingText(
+                              text: song.title,
+                              style: context.texts.titleSmall!,
                             ),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ScrollingText(
-                                  text: song.title,
-                                  style: context.texts.titleSmall!,
-                                ),
-                                const SizedBox(height: AppSpacing.xxs),
-                                Text(
-                                  song.artist?.trim().isNotEmpty == true
-                                      ? song.artist!
-                                      : 'Artista desconocido',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.texts.bodySmall?.copyWith(
-                                    color: colors.textTertiary,
-                                  ),
-                                ),
-                              ],
+                            const SizedBox(height: AppSpacing.xxs),
+                            Text(
+                              song.artist?.trim().isNotEmpty == true
+                                  ? song.artist!
+                                  : 'Artista desconocido',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.texts.bodySmall?.copyWith(
+                                color: colors.textTertiary,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          _Controls(player: controller.audioService.player),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: AppSpacing.sm),
+                      _PlayPause(player: controller.audioService.player),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -146,41 +133,8 @@ class _CurrentArtwork extends StatelessWidget {
   }
 }
 
-/// Línea de progreso de 2 px pegada al borde superior del mini reproductor.
-/// Da la posición de la pista sin robar altura a la fila.
-class _ProgressLine extends StatelessWidget {
-  const _ProgressLine({required this.player});
-
-  final AudioPlayer player;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return StreamBuilder<Duration>(
-      stream: player.positionStream,
-      builder: (context, snapshot) {
-        final total = player.duration ?? Duration.zero;
-        final position = snapshot.data ?? Duration.zero;
-        final value = total.inMilliseconds <= 0
-            ? 0.0
-            : (position.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
-
-        return SizedBox(
-          height: 2,
-          child: LinearProgressIndicator(
-            value: value,
-            backgroundColor: colors.border,
-            color: colors.primary,
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _Controls extends StatelessWidget {
-  const _Controls({required this.player});
+class _PlayPause extends StatelessWidget {
+  const _PlayPause({required this.player});
 
   final AudioPlayer player;
 
@@ -197,53 +151,19 @@ class _Controls extends StatelessWidget {
             state?.processingState == ProcessingState.loading ||
             state?.processingState == ProcessingState.buffering;
 
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.skip_previous_rounded),
-              iconSize: 26,
-              tooltip: 'Anterior',
-              color: colors.textSecondary,
-              onPressed: () => context.read<HomeController>().previous(),
+        return SizedBox.square(
+          dimension: 48,
+          child: IconButton(
+            icon: Icon(
+              playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
             ),
-            SizedBox(
-              width: 44,
-              height: 44,
-              child: waiting
-                  ? Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: colors.primary,
-                      ),
-                    )
-                  : IconButton.filled(
-                      icon: Icon(
-                        playing
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
-                      ),
-                      iconSize: 24,
-                      tooltip: playing ? 'Pausar' : 'Reproducir',
-                      style: IconButton.styleFrom(
-                        backgroundColor: colors.primary,
-                        foregroundColor: Theme.of(
-                          context,
-                        ).colorScheme.onPrimary,
-                      ),
-                      onPressed: () =>
-                          context.read<HomeController>().togglePlayPause(),
-                    ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.skip_next_rounded),
-              iconSize: 26,
-              tooltip: 'Siguiente',
-              color: colors.textSecondary,
-              onPressed: () => context.read<HomeController>().next(),
-            ),
-          ],
+            iconSize: 30,
+            tooltip: playing ? 'Pausar' : 'Reproducir',
+            color: colors.primary,
+            onPressed: waiting
+                ? null
+                : () => context.read<HomeController>().togglePlayPause(),
+          ),
         );
       },
     );
