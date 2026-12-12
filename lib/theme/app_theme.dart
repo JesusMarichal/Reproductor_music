@@ -67,8 +67,7 @@ class AppPalette {
   bool get isDark => brightness == Brightness.dark;
 
   /// Fondo de la app: negro puro en los temas oscuros, como YouTube Music.
-  /// Las superficies siguen saliendo de [background], así que se distinguen
-  /// sobre el negro y conservan el matiz de cada tema.
+  /// Las superficies siguen saliendo de [background] y se distinguen del negro.
   Color get canvas => isDark ? Colors.black : background;
 }
 
@@ -81,7 +80,7 @@ abstract final class AppPalettes {
     brightness: Brightness.dark,
     primary: Color(0xFFFF4438),
     accent: Color(0xFFFF8A3D),
-    background: Color(0xFF1A1A1F),
+    background: Color(0xFF0E0E11),
   );
 
   static const AppPalette ember = AppPalette(
@@ -90,7 +89,7 @@ abstract final class AppPalettes {
     brightness: Brightness.dark,
     primary: Color(0xFFFF8A1A),
     accent: Color(0xFFFFC46B),
-    background: Color(0xFF1F1813),
+    background: Color(0xFF0E0E11),
   );
 
   static const AppPalette indigo = AppPalette(
@@ -99,7 +98,7 @@ abstract final class AppPalettes {
     brightness: Brightness.dark,
     primary: Color(0xFF7C8DFF),
     accent: Color(0xFFB39DFF),
-    background: Color(0xFF171826),
+    background: Color(0xFF0E0E11),
   );
 
   static const AppPalette ocean = AppPalette(
@@ -108,7 +107,7 @@ abstract final class AppPalettes {
     brightness: Brightness.dark,
     primary: Color(0xFF2DD4BF),
     accent: Color(0xFF60C8FF),
-    background: Color(0xFF12222C),
+    background: Color(0xFF0E0E11),
   );
 
   static const AppPalette violet = AppPalette(
@@ -117,7 +116,7 @@ abstract final class AppPalettes {
     brightness: Brightness.dark,
     primary: Color(0xFFA78BFA),
     accent: Color(0xFFF0ABFC),
-    background: Color(0xFF1B1724),
+    background: Color(0xFF0E0E11),
   );
 
   static const AppPalette forest = AppPalette(
@@ -126,7 +125,7 @@ abstract final class AppPalettes {
     brightness: Brightness.dark,
     primary: Color(0xFF34D399),
     accent: Color(0xFFA3E635),
-    background: Color(0xFF13221D),
+    background: Color(0xFF0E0E11),
   );
 
   static const AppPalette daylight = AppPalette(
@@ -144,7 +143,7 @@ abstract final class AppPalettes {
     brightness: Brightness.dark,
     primary: Color(0xFFFF4438),
     accent: Color(0xFFFF4438),
-    background: Color(0xFF1A1A1F),
+    background: Color(0xFF0E0E11),
   );
 
   static const AppPalette neutralLight = AppPalette(
@@ -323,8 +322,8 @@ class PaletteTones {
 /// Deriva los tonos de una paleta.
 ///
 /// Las superficies se elevan mezclando el fondo hacia blanco (temas oscuros)
-/// o hacia negro (temas claros). Mantiene el matiz del tema en vez de
-/// introducir grises neutros que se ven sucios sobre color.
+/// o hacia negro (temas claros). En oscuro parten de un gris neutro profundo
+/// para que el color de acento destaque sin teñir los contenedores.
 PaletteTones tonesOf(AppPalette palette) {
   final isDark = palette.isDark;
   final base = palette.background;
@@ -445,7 +444,11 @@ ThemeData buildAppTheme(AppPalette palette) {
           letterSpacing: 0.8,
         ),
       )
-      .apply(bodyColor: textPrimary, displayColor: textPrimary);
+      .apply(
+        fontFamily: 'Manrope',
+        bodyColor: textPrimary,
+        displayColor: textPrimary,
+      );
 
   final shapeMd = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(AppRadius.md),
@@ -457,6 +460,7 @@ ThemeData buildAppTheme(AppPalette palette) {
   return ThemeData(
     useMaterial3: true,
     brightness: palette.brightness,
+    fontFamily: 'Manrope',
     colorScheme: colorScheme,
     scaffoldBackgroundColor: bg,
     canvasColor: bg,
