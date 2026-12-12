@@ -60,14 +60,16 @@ class AppPalette {
   /// Color de apoyo para degradados y acentos secundarios.
   final Color accent;
 
-  /// Fondo de la aplicación. El resto de superficies se derivan de él.
-  ///
-  /// Nunca es negro puro: los temas oscuros parten de un gris con algo de
-  /// luz para que las superficies elevadas se distingan del fondo y la
-  /// pantalla no se vea como un agujero.
+  /// Tono base del tema. Las superficies (tarjetas, chips, menús) se derivan
+  /// de él; en los temas claros es además el fondo de la app.
   final Color background;
 
   bool get isDark => brightness == Brightness.dark;
+
+  /// Fondo de la app: negro puro en los temas oscuros, como YouTube Music.
+  /// Las superficies siguen saliendo de [background], así que se distinguen
+  /// sobre el negro y conservan el matiz de cada tema.
+  Color get canvas => isDark ? Colors.black : background;
 }
 
 /// Paletas disponibles. Todas comparten la misma estructura, así que
@@ -291,7 +293,7 @@ class PaletteTones {
   final Color textSecondary;
   final Color textTertiary;
 
-  Color get background => palette.background;
+  Color get background => palette.canvas;
   Color get primary => palette.primary;
   Color get accent => palette.accent;
   bool get isDark => palette.isDark;
@@ -304,10 +306,11 @@ class PaletteTones {
 /// introducir grises neutros que se ven sucios sobre color.
 PaletteTones tonesOf(AppPalette palette) {
   final isDark = palette.isDark;
-  final bg = palette.background;
+  final base = palette.background;
+  final bg = palette.canvas;
 
   final Color elevateTarget = isDark ? Colors.white : Colors.black;
-  Color elevate(double amount) => Color.lerp(bg, elevateTarget, amount)!;
+  Color elevate(double amount) => Color.lerp(base, elevateTarget, amount)!;
 
   final textPrimary =
       isDark ? const Color(0xFFF5F5F7) : const Color(0xFF16181D);
@@ -330,7 +333,7 @@ PaletteTones tonesOf(AppPalette palette) {
 /// tipografía se aplica a los ocho a la vez.
 ThemeData buildAppTheme(AppPalette palette) {
   final isDark = palette.isDark;
-  final bg = palette.background;
+  final bg = palette.canvas;
 
   final tones = tonesOf(palette);
   final surface1 = tones.surface1;
@@ -341,8 +344,11 @@ ThemeData buildAppTheme(AppPalette palette) {
   final textSecondary = tones.textSecondary;
   final textTertiary = tones.textTertiary;
 
-  Color elevate(double amount) =>
-      Color.lerp(bg, isDark ? Colors.white : Colors.black, amount)!;
+  Color elevate(double amount) => Color.lerp(
+    palette.background,
+    isDark ? Colors.white : Colors.black,
+    amount,
+  )!;
 
   final colorScheme = ColorScheme(
     brightness: palette.brightness,

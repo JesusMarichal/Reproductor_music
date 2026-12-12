@@ -4,7 +4,7 @@ import '../theme/app_theme.dart';
 
 /// Versión mostrada en la app. Mantener alineada con `version:` de
 /// pubspec.yaml.
-const String kAppVersion = '1.0.0';
+const String kAppVersion = '1.1.0';
 
 /// Diálogo "Acerca de".
 Future<void> showAboutAppDialog(BuildContext context) {

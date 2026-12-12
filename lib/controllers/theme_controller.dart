@@ -31,7 +31,7 @@ class ThemeController extends ChangeNotifier {
   Color getThemeColor(String key) => AppPalettes.byKey(key).primary;
 
   /// Fondo del tema, para que la muestra enseñe también el contraste.
-  Color getThemeBackground(String key) => AppPalettes.byKey(key).background;
+  Color getThemeBackground(String key) => AppPalettes.byKey(key).canvas;
 
   bool isDarkTheme(String key) => AppPalettes.byKey(key).isDark;
 

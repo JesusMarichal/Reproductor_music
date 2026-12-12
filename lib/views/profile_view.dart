@@ -36,39 +36,35 @@ class ProfileView extends StatelessWidget {
           bottom: AppSpacing.xl,
         ),
         children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: _ProfileHeader(),
+          ),
+          const SizedBox(height: AppSpacing.xl),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Column(
-              children: [
-                const _ProfileHeader(),
-                const SizedBox(height: AppSpacing.xl),
-                Row(
-                  children: [
-                    _StatCard(
-                      icon: Icons.library_music_rounded,
-                      value: '${home.songs.length}',
-                      label: home.songs.length == 1 ? 'Canción' : 'Canciones',
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    _StatCard(
-                      icon: Icons.favorite_rounded,
-                      value: '${favoriteSongs.length}',
-                      label: favoriteSongs.length == 1
-                          ? 'Favorito'
-                          : 'Favoritos',
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    _StatCard(
-                      icon: Icons.queue_music_rounded,
-                      value: '${playlists.length}',
-                      label: playlists.length == 1 ? 'Lista' : 'Listas',
-                    ),
-                  ],
+            child: _FloatingStats(
+              stats: [
+                (
+                  icon: Icons.library_music_rounded,
+                  value: home.songs.length,
+                  label: home.songs.length == 1 ? 'Canción' : 'Canciones',
+                ),
+                (
+                  icon: Icons.favorite_rounded,
+                  value: favoriteSongs.length,
+                  label: favoriteSongs.length == 1 ? 'Favorito' : 'Favoritos',
+                ),
+                (
+                  icon: Icons.queue_music_rounded,
+                  value: playlists.length,
+                  label: playlists.length == 1 ? 'Lista' : 'Listas',
                 ),
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
+          // Margen para que la sombra de la tarjeta no toque el separador.
+          const SizedBox(height: AppSpacing.xxl),
           Divider(height: 1, thickness: 1, color: colors.border),
           const SizedBox(height: AppSpacing.sm),
           // Los ajustes van aquí mismo, sin otra pantalla que repita el
@@ -289,48 +285,135 @@ class _ProfileHeader extends StatelessWidget {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
+typedef _Stat = ({IconData icon, int value, String label});
 
-  final IconData icon;
-  final String value;
-  final String label;
+/// Resumen de la biblioteca en una tarjeta flotante: sombra profunda, un halo del color del tema y las cifras separadas por
+/// líneas finas. Al aparecer, cada cifra sube con un leve rebote, una tras
+/// otra, y cuenta hasta su valor.
+class _FloatingStats extends StatelessWidget {
+  const _FloatingStats({required this.stats});
+
+  final List<_Stat> stats;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          vertical: AppSpacing.lg,
-          horizontal: AppSpacing.sm,
-        ),
-        decoration: BoxDecoration(
-          color: colors.surface1,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: colors.border),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, size: 20, color: colors.primary),
-            const SizedBox(height: AppSpacing.sm),
-            Text(value, style: context.texts.titleLarge),
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.texts.bodySmall?.copyWith(
-                color: colors.textTertiary,
+    final children = <Widget>[];
+    for (var i = 0; i < stats.length; i++) {
+      if (i > 0) {
+        children.add(
+          Container(
+            width: 1,
+            height: 44,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  colors.border.withValues(alpha: 0),
+                  colors.border,
+                  colors.border.withValues(alpha: 0),
+                ],
               ),
             ),
-          ],
+          ),
+        );
+      }
+      children.add(
+        Expanded(
+          child: _StatItem(stat: stats[i], index: i),
         ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [colors.surface3, colors.surface1],
+        ),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.22)),
+        boxShadow: [
+          // Halo del color del tema bajo la tarjeta...
+          BoxShadow(
+            color: colors.primary.withValues(alpha: 0.22),
+            blurRadius: 32,
+            offset: const Offset(0, 14),
+          ),
+          // ...y una sombra oscura que la separa del fondo.
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.5),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(children: children),
+    );
+  }
+}
+
+class _StatItem extends StatelessWidget {
+  const _StatItem({required this.stat, required this.index});
+
+  final _Stat stat;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    // Entrada escalonada: cada cifra empieza un poco después que la anterior.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 520 + index * 140),
+      curve: Interval(index * 0.18, 1, curve: Curves.easeOutBack),
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, 14 * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colors.primary.withValues(alpha: 0.16),
+            ),
+            child: Icon(stat.icon, size: 18, color: colors.primary),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TweenAnimationBuilder<int>(
+            tween: IntTween(begin: 0, end: stat.value),
+            duration: const Duration(milliseconds: 900),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, _) => Text(
+              '$value',
+              style: context.texts.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          Text(
+            stat.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.texts.bodySmall?.copyWith(
+              color: colors.textTertiary,
+              letterSpacing: 0.3,
+            ),
+          ),
+        ],
       ),
     );
   }
