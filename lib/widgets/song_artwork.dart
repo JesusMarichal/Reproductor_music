@@ -26,6 +26,9 @@ class SongArtwork extends StatelessWidget {
   Widget build(BuildContext context) {
     final borderRadius = BorderRadius.circular(radius);
     final embeddedId = int.tryParse(song.id) ?? 0;
+    final thumbnailPixels = (size * MediaQuery.devicePixelRatioOf(context))
+        .ceil()
+        .clamp(256, 768);
 
     return ClipRRect(
       borderRadius: borderRadius,
@@ -38,14 +41,16 @@ class SongArtwork extends StatelessWidget {
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => _embedded(embeddedId),
+                filterQuality: FilterQuality.medium,
+                errorBuilder: (_, _, _) =>
+                    _embedded(embeddedId, thumbnailPixels),
               )
-            : _embedded(embeddedId),
+            : _embedded(embeddedId, thumbnailPixels),
       ),
     );
   }
 
-  Widget _embedded(int id) {
+  Widget _embedded(int id, int thumbnailPixels) {
     return QueryArtworkWidget(
       id: id,
       type: ArtworkType.AUDIO,
@@ -54,9 +59,11 @@ class SongArtwork extends StatelessWidget {
       artworkHeight: size,
       artworkFit: BoxFit.cover,
       keepOldArtwork: true,
-      size: size.round().clamp(48, 512),
+      size: thumbnailPixels,
+      quality: 95,
+      artworkQuality: FilterQuality.medium,
       nullArtworkWidget: _ArtworkPlaceholder(size: size),
-      errorBuilder: (_, __, ___) => _ArtworkPlaceholder(size: size),
+      errorBuilder: (_, _, _) => _ArtworkPlaceholder(size: size),
     );
   }
 }

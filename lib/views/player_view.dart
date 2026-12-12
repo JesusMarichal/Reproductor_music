@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:audio_service/audio_service.dart' as a;
@@ -74,7 +73,9 @@ class _PlayerViewState extends State<PlayerView> {
     PlayerView.isOpen = true;
     _sheet.addListener(_onSheetChanged);
     _BackdropPainter.noiseTexture().then((image) {
-      if (mounted) setState(() => _noise = image);
+      _afterEntry(() {
+        if (mounted) setState(() => _noise = image);
+      });
     });
     // La carátula se lee de forma síncrona de la caché (la precarga
     // HomeController al cambiar de pista). Así el primer frame de la
@@ -113,12 +114,44 @@ class _PlayerViewState extends State<PlayerView> {
   }
 
   Future<void> _updateTint(String key, Uint8List? bytes) async {
-    _decodeBleed(key, bytes);
+    _decodeBleedAfterEntry(key, bytes);
     final cached = _tintCache[key];
     final tint = cached ?? (bytes == null ? null : await _dominantTint(bytes));
     if (tint != null) _tintCache[key] = tint;
     if (!mounted || _artworkSongId != key) return;
-    setState(() => _tint = tint ?? _kFallbackTint);
+    _afterEntry(() {
+      if (!mounted || _artworkSongId != key) return;
+      final nextTint = tint ?? _kFallbackTint;
+      if (_tint != nextTint) setState(() => _tint = nextTint);
+    });
+  }
+
+  /// La imagen difuminada de la cola no se ve al entrar. Decodificarla
+  /// durante el Hero compite con los cuadros de la transición.
+  void _decodeBleedAfterEntry(String key, Uint8List? bytes) {
+    _afterEntry(() {
+      if (mounted && _artworkSongId == key) _decodeBleed(key, bytes);
+    });
+  }
+
+  /// Aplaza trabajo visual costoso hasta terminar la entrada del reproductor.
+  void _afterEntry(VoidCallback action) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final routeAnimation = ModalRoute.of(context)?.animation;
+      if (routeAnimation == null ||
+          routeAnimation.status == AnimationStatus.completed) {
+        action();
+        return;
+      }
+      void onStatus(AnimationStatus status) {
+        if (status != AnimationStatus.completed) return;
+        routeAnimation.removeStatusListener(onStatus);
+        if (mounted) action();
+      }
+
+      routeAnimation.addStatusListener(onStatus);
+    });
   }
 
   /// Decodifica la carátula para el fondo de la cola abierta, a un ancho
@@ -230,90 +263,94 @@ class _PlayerViewState extends State<PlayerView> {
       ),
       child: Scaffold(
         backgroundColor: Colors.black,
-        body: TweenAnimationBuilder<Color?>(
-          tween: ColorTween(end: _tint),
-          duration: AppDuration.slow,
-          // El fondo va en su propia capa: si no, cada frame de la hoja
-          // repintaría el degradado a pantalla completa.
-          builder: (context, tint, child) => Stack(
-            fit: StackFit.expand,
-            children: [
-              RepaintBoundary(
-                child: _BakedBackdrop(tint: tint!, noise: _noise),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(
+              child: AnimatedSwitcher(
+                duration: AppDuration.slow,
+                layoutBuilder: (current, previous) => Stack(
+                  fit: StackFit.expand,
+                  children: [...previous, if (current != null) current],
+                ),
+                child: _BakedBackdrop(
+                  key: ValueKey((_tint, _noise)),
+                  tint: _tint,
+                  noise: _noise,
+                ),
               ),
-              child!,
-            ],
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final padding = MediaQuery.paddingOf(context);
-              final height = constraints.maxHeight;
-              _sheetMin = ((_kQueuePeek + padding.bottom) / height).clamp(
-                0.05,
-                0.3,
-              );
-              return Stack(
-                children: [
-                  // Con la cola abierta la carátula pasa a ser el fondo de
-                  // la parte superior, como en YT Music. Tamaño fijo (el
-                  // de la cola abierta): sólo cambia su opacidad.
-                  if (_bleedImage != null)
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: height * (1 - _sheetMax) * 0.82,
-                      child: IgnorePointer(
-                        child: RepaintBoundary(
-                          child: CustomPaint(
-                            painter: _FullBleedPainter(
-                              image: _bleedImage!,
-                              t: _queueT,
-                              tint: _tint,
+            ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final padding = MediaQuery.paddingOf(context);
+                final height = constraints.maxHeight;
+                _sheetMin = ((_kQueuePeek + padding.bottom) / height).clamp(
+                  0.05,
+                  0.3,
+                );
+                return Stack(
+                  children: [
+                    // Con la cola abierta la carátula pasa a ser el fondo de
+                    // la parte superior, como en YT Music. Tamaño fijo (el
+                    // de la cola abierta): sólo cambia su opacidad.
+                    if (_bleedImage != null)
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: height * (1 - _sheetMax) * 0.82,
+                        child: IgnorePointer(
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _FullBleedPainter(
+                                image: _bleedImage!,
+                                t: _queueT,
+                                tint: _tint,
+                              ),
                             ),
                           ),
                         ),
                       ),
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: height * (1 - _sheetMin),
+                      child: _PlayerContent(
+                        song: song,
+                        bytes: _artworkBytes,
+                        queueT: _queueT,
+                        queueOpen: _queueOpen,
+                        travel: height * (_sheetMax - _sheetMin),
+                        topPadding: padding.top,
+                        onToggleQueue: () => _setQueueOpen(!_queueOpen.value),
+                      ),
                     ),
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: height * (1 - _sheetMin),
-                    child: _PlayerContent(
-                      song: song,
-                      bytes: _artworkBytes,
-                      queueT: _queueT,
-                      queueOpen: _queueOpen,
-                      travel: height * (_sheetMax - _sheetMin),
-                      topPadding: padding.top,
-                      onToggleQueue: () => _setQueueOpen(!_queueOpen.value),
+                    DraggableScrollableSheet(
+                      controller: _sheet,
+                      initialChildSize: _sheetMin,
+                      minChildSize: _sheetMin,
+                      maxChildSize: _sheetMax,
+                      snap: true,
+                      // Sin esto, al soltar la hoja termina el recorrido a la
+                      // velocidad del dedo: si se suelta despacio tarda
+                      // segundos en asentarse y parece que se queda pegada.
+                      snapAnimationDuration: _kQueueSnap,
+                      builder: (context, scrollController) => _QueueSheet(
+                        scrollController: scrollController,
+                        queueT: _queueT,
+                        sourceTitle: sourceTitle,
+                        bottomPadding: padding.bottom,
+                        onHandleTap: () => _setQueueOpen(_queueT.value < 0.5),
+                        onHandleDrag: (dy) => _dragSheet(dy, height),
+                        onHandleDragEnd: _endSheetDrag,
+                      ),
                     ),
-                  ),
-                  DraggableScrollableSheet(
-                    controller: _sheet,
-                    initialChildSize: _sheetMin,
-                    minChildSize: _sheetMin,
-                    maxChildSize: _sheetMax,
-                    snap: true,
-                    // Sin esto, al soltar la hoja termina el recorrido a la
-                    // velocidad del dedo: si se suelta despacio tarda
-                    // segundos en asentarse y parece que se queda pegada.
-                    snapAnimationDuration: _kQueueSnap,
-                    builder: (context, scrollController) => _QueueSheet(
-                      scrollController: scrollController,
-                      queueT: _queueT,
-                      sourceTitle: sourceTitle,
-                      bottomPadding: padding.bottom,
-                      onHandleTap: () => _setQueueOpen(_queueT.value < 0.5),
-                      onHandleDrag: (dy) => _dragSheet(dy, height),
-                      onHandleDragEnd: _endSheetDrag,
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
+                  ],
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
@@ -423,7 +460,7 @@ Future<Color?> _dominantTint(Uint8List bytes) async {
 /// en cada frame (la hoja de la cola, la barra de progreso...) era la mayor
 /// parte del coste de componer el reproductor.
 class _BakedBackdrop extends StatefulWidget {
-  const _BakedBackdrop({required this.tint, required this.noise});
+  const _BakedBackdrop({super.key, required this.tint, required this.noise});
 
   final Color tint;
   final ui.Image? noise;
@@ -1629,13 +1666,13 @@ void _showSongDetails(BuildContext context, Song song) {
             stream: player.positionStream,
             initialData: player.position,
             builder: (context, snapshot) {
-              final total = player.duration ??
-                  Duration(milliseconds: song.duration ?? 0);
+              final total =
+                  player.duration ?? Duration(milliseconds: song.duration ?? 0);
               if (total <= Duration.zero) return const SizedBox.shrink();
               final current = snapshot.data ?? Duration.zero;
               final elapsed = current > total ? total : current;
-              final progress =
-                  (elapsed.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
+              final progress = (elapsed.inMilliseconds / total.inMilliseconds)
+                  .clamp(0.0, 1.0);
               return ListTile(
                 leading: const Icon(Icons.timelapse_rounded),
                 title: Text(
@@ -1768,8 +1805,8 @@ PageRoute<void> buildPlayerRoute() {
   return PageRouteBuilder<void>(
     transitionDuration: const Duration(milliseconds: 320),
     reverseTransitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (_, __, ___) => const PlayerView(),
-    transitionsBuilder: (_, animation, __, child) {
+    pageBuilder: (_, _, _) => const PlayerView(),
+    transitionsBuilder: (_, animation, _, child) {
       final curved = CurvedAnimation(
         parent: animation,
         curve: Curves.easeOutQuart,

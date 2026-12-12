@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'controllers/home_controller.dart';
+import 'controllers/download_controller.dart';
 import 'controllers/playlist_controller.dart';
 import 'controllers/profile_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'services/audio_service.dart';
 import 'theme/app_theme.dart';
 import 'views/favorites_view.dart';
+import 'views/downloads_view.dart';
 import 'views/home_view.dart';
 import 'views/playlists_view.dart';
 import 'views/profile_view.dart';
@@ -17,6 +19,7 @@ import 'views/search_view.dart';
 import 'views/splash_view.dart';
 import 'views/spotify_discovery_view.dart';
 import 'widgets/app_nav_bar.dart';
+import 'widgets/download_activity_icon.dart';
 import 'widgets/mini_player.dart';
 import 'widgets/profile_avatar.dart';
 
@@ -74,6 +77,12 @@ class KissMusicApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => HomeController()),
+        ChangeNotifierProvider(
+          lazy: false,
+          create: (ctx) => DownloadController(
+            onSaved: ctx.read<HomeController>().refreshDownloadedSongs,
+          )..init(),
+        ),
         ChangeNotifierProvider(
           create: (ctx) =>
               PlaylistController(homeController: ctx.read<HomeController>()),
@@ -152,15 +161,19 @@ class _ReproductorHomeState extends State<ReproductorHome> {
                 ],
               )
             : Text(_tab.title),
-        actions: _tab == AppTab.songs
-            ? [
-                IconButton(
-                  onPressed: null,
-                  icon: const Icon(Icons.download_rounded),
-                  tooltip: 'Descargas (próximamente)',
-                ),
-              ]
-            : null,
+        actions: [
+          Consumer<DownloadController>(
+            builder: (context, downloads, _) => IconButton(
+              onPressed: _openDownloads,
+              icon: downloads.hasActiveDownloads
+                  ? DownloadActivityIcon(color: context.colors.primary)
+                  : const Icon(Icons.download_rounded),
+              tooltip: downloads.hasActiveDownloads
+                  ? 'Descargando música'
+                  : 'Descargas',
+            ),
+          ),
+        ],
       ),
       body: IndexedStack(
         index: _tab.index,
@@ -211,6 +224,12 @@ class _ReproductorHomeState extends State<ReproductorHome> {
     Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const ProfileView()));
+  }
+
+  void _openDownloads() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const DownloadsView()));
   }
 
   void _openDiscovery() => setState(() {

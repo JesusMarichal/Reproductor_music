@@ -94,30 +94,11 @@ class MiniPlayer extends StatelessWidget {
     );
   }
 
-  Future<void> _openPlayer(BuildContext context) async {
+  void _openPlayer(BuildContext context) {
     final home = context.read<HomeController>();
     if (PlayerView.isOpen || home.playerViewOpen) return;
     home.playerViewOpen = true;
     final navigator = Navigator.of(context);
-
-    // Deja la carátula decodificada antes de empezar la transición: si se
-    // decodifica durante la animación, los primeros frames se pierden.
-    final song = home.currentSong;
-    if (song != null) {
-      try {
-        final bytes = await ArtworkCache.instance
-            .load(song)
-            .timeout(const Duration(milliseconds: 250));
-        if (bytes != null && context.mounted) {
-          await precacheImage(
-            MemoryImage(bytes),
-            context,
-          ).timeout(const Duration(milliseconds: 250));
-        }
-      } catch (_) {
-        // Si tarda, se abre igualmente: la carátula llegará después.
-      }
-    }
 
     navigator.push(buildPlayerRoute()).then((_) {
       home.playerViewOpen = false;

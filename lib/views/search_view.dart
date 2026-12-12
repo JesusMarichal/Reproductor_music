@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../controllers/home_controller.dart';
+import '../controllers/download_controller.dart';
 import '../controllers/playlist_controller.dart';
 import '../models/song.dart';
 import '../models/youtube_track.dart';
@@ -12,6 +13,7 @@ import '../services/youtube_service.dart';
 import '../utils/text_fold.dart';
 import '../theme/app_theme.dart';
 import '../widgets/music_loader.dart';
+import '../widgets/download_activity_icon.dart';
 import '../widgets/song_artwork.dart';
 import '../widgets/youtube_key_dialog.dart';
 import 'home_view.dart' show formatDuration;
@@ -48,8 +50,7 @@ class _SearchViewState extends State<SearchView>
     length: 2,
     initialIndex: widget.initialOnCloud ? 1 : 0,
     vsync: this,
-  )
-    ..addListener(_onTabChanged);
+  )..addListener(_onTabChanged);
   final Set<String> _selected = {};
   String _query = '';
 
@@ -735,6 +736,14 @@ class _YouTubeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final duration = track.duration;
+    final downloads = context.watch<DownloadController>();
+    final job = downloads.jobForVideo(track.videoId);
+    final downloading =
+        downloads.isSubmitting(track.videoId) ||
+        (job != null &&
+            !job.isSaved &&
+            (job.isActive || job.status == 'completed'));
+    final downloaded = job?.isSaved == true;
     return _TileFrame(
       onTap: onTap,
       leading: ClipRRect(
@@ -757,11 +766,54 @@ class _YouTubeTile extends StatelessWidget {
         if (track.channel.isNotEmpty) track.channel,
         if (duration != null) formatDuration(duration.inMilliseconds),
       ].join(' · '),
-      trailing: ListenableBuilder(
-        listenable: PreviewService.instance,
-        builder: (context, _) => _PreviewIndicator(
-          status: PreviewService.instance.statusOf(track.videoId),
-        ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (downloading)
+            Tooltip(
+              message: 'Descargando',
+              child: SizedBox.square(
+                dimension: 48,
+                child: Center(
+                  child: DownloadActivityIcon(color: colors.primary),
+                ),
+              ),
+            )
+          else
+            IconButton(
+              tooltip: downloaded ? 'Ya descargada' : 'Descargar canción',
+              onPressed: downloaded
+                  ? null
+                  : () async {
+                      try {
+                        await downloads.enqueue(track);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Canción añadida a Descargas'),
+                          ),
+                        );
+                      } catch (e) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(e.toString())));
+                      }
+                    },
+              icon: Icon(
+                downloaded
+                    ? Icons.check_circle_rounded
+                    : Icons.download_rounded,
+                color: downloaded ? colors.primary : null,
+              ),
+            ),
+          ListenableBuilder(
+            listenable: PreviewService.instance,
+            builder: (context, _) => _PreviewIndicator(
+              status: PreviewService.instance.statusOf(track.videoId),
+            ),
+          ),
+        ],
       ),
     );
   }

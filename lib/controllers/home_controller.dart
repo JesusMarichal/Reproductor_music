@@ -162,6 +162,23 @@ class HomeController extends BaseController {
     _startArtworkEnhancement();
   }
 
+  /// Incorpora archivos recién guardados sin reconstruir la cola que suena.
+  Future<void> refreshDownloadedSongs() async {
+    final updated = await _repo.fetchAll();
+    for (var i = 0; i < updated.length; i++) {
+      final renamed = _renamedSongs[updated[i].id];
+      if (renamed != null) {
+        updated[i] = updated[i].copyWith(title: renamed);
+      }
+    }
+    songs = updated;
+    if (currentSong != null) {
+      currentIndex = songs.indexWhere((song) => song.uri == currentSong!.uri);
+      if (currentIndex != -1) currentSong = songs[currentIndex];
+    }
+    notifyListeners();
+  }
+
   /// Tarea en segundo plano que usa MetadataService para buscar carátulas faltantes
   Future<void> _startArtworkEnhancement() async {
     // Evitamos re-procesar si ya tenemos imágenes
