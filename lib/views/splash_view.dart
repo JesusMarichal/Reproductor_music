@@ -112,12 +112,12 @@ class _SplashViewState extends State<SplashView>
                   color: colors.textTertiary,
                 ),
               ),
-              const SizedBox(height: AppSpacing.huge),
+              const SizedBox(height: AppSpacing.xxl),
               SizedBox(
-                width: 120,
-                child: LinearProgressIndicator(
-                  minHeight: 3,
-                  backgroundColor: colors.border,
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
                   color: colors.primary,
                 ),
               ),

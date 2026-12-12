@@ -26,8 +26,9 @@ import 'widgets/profile_avatar.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Solicita notificaciones antes de la primera pantalla (Android 13+).
-  await _ensureNotificationPermission();
+  // El reproductor y su servicio Android deben existir antes de construir
+  // cualquier vista que pueda solicitar AudioService().
+  await AudioService.initForNotifications();
 
   final prefs = await SharedPreferences.getInstance();
   final savedTheme = prefs.getString('theme_key');
@@ -44,11 +45,9 @@ Future<void> main() async {
     ),
   );
 
-  // El servicio de notificaciones se inicializa después de `runApp` para no
-  // bloquear el primer frame. Si falla, la app sigue funcionando sin
-  // controles en la barra de notificaciones.
-  AudioService.initForNotifications().catchError((Object e) {
-    debugPrint('AudioService.initForNotifications error: $e');
+  // El permiso necesita una Activity visible; el servicio ya está registrado.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _ensureNotificationPermission();
   });
 }
 

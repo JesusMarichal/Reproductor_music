@@ -152,7 +152,9 @@ class HomeController extends BaseController {
     isLoading = false;
     notifyListeners();
 
-    if (songs.isNotEmpty) {
+    // Una actualización de la biblioteca no debe reemplazar la fuente de
+    // audio que está sonando (ni la cola que quedó pausada).
+    if (songs.isNotEmpty && audioService.player.sequence.isEmpty) {
       audioService.setQueueFromSongs(songs).catchError((Object e) {
         debugPrint('No se pudo preparar la cola: $e');
       });

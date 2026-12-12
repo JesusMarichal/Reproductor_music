@@ -245,6 +245,7 @@ class _MyAudioHandler extends a.BaseAudioHandler
         speed: _player.speed,
         updatePosition: _player.position,
         bufferedPosition: _player.bufferedPosition,
+        queueIndex: _player.currentIndex,
       ),
     );
   }
@@ -491,8 +492,16 @@ class _MyAudioHandler extends a.BaseAudioHandler
 
   Future<void> playUri(String uri) async {
     try {
+      final item = a.MediaItem(
+        id: uri,
+        title: _fileNameFallback(uri),
+        artist: 'Artista desconocido',
+      );
+      queue.add([item]);
+      mediaItem.add(item);
+      _lastQueueSignature = null;
       await _player.setAudioSource(
-        AudioSource.uri(Uri.parse(uri)),
+        AudioSource.uri(Uri.parse(uri), tag: item),
         preload: true,
       );
       await _player.load();
@@ -528,10 +537,7 @@ class AudioService {
     if (_handler is _MyAudioHandler) {
       return AudioService._(_handler as _MyAudioHandler);
     }
-    // Si aún no se inicializó desde main, creamos uno "local" sin notificación.
-    final temp = _MyAudioHandler();
-    _handler = temp;
-    return AudioService._(temp);
+    throw StateError('El servicio de audio aún no está inicializado.');
   }
 
   static Future<void> initForNotifications() async {
@@ -574,12 +580,10 @@ class AudioServiceInit {
       config: const a.AudioServiceConfig(
         androidNotificationChannelId: 'com.kissmusic.playback',
         androidNotificationChannelName: 'Kiss Music',
-        // Permitir que la notificación sea cerrable desde la UI del sistema.
-        // Antes estaba en `true` (notificación "ongoing"), lo que impedía
-        // que el usuario la descartara manualmente. Al ponerlo en `false`,
-        // la notificación se podrá cerrar y la acción Stop descargará
-        // correctamente el servicio cuando se invoque.
-        androidNotificationOngoing: false,
+        // Mantiene el servicio en primer plano tras una pausa breve. Android
+        // puede matar un servicio cuya prioridad baja en segundo plano y
+        // bloquear su reinicio desde la notificación.
+        androidStopForegroundOnPause: false,
         // Usar un icono de notificación dedicado (blanco y fondo transparente)
         // para evitar que el launcher adaptive icon muestre un recuadro/forma
         // alrededor del icono en la notificación.
