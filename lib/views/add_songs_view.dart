@@ -67,10 +67,7 @@ class _AddSongsViewState extends State<AddSongsView> {
     final messenger = ScaffoldMessenger.of(context);
     final count = _selected.length;
 
-    await controller.addSongsToPlaylist(
-      widget.playlist.id,
-      _selected.toList(),
-    );
+    await controller.addSongsToPlaylist(widget.playlist.id, _selected.toList());
 
     if (!mounted) return;
     navigator.pop();
@@ -90,7 +87,8 @@ class _AddSongsViewState extends State<AddSongsView> {
     final home = context.watch<HomeController>();
     final colors = context.colors;
     final candidates = _candidates(home.songs);
-    final allSelected = candidates.isNotEmpty &&
+    final allSelected =
+        candidates.isNotEmpty &&
         candidates.every((s) => _selected.contains(s.id));
 
     return Scaffold(
@@ -110,8 +108,9 @@ class _AddSongsViewState extends State<AddSongsView> {
               widget.playlist.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.texts.bodySmall
-                  ?.copyWith(color: colors.textTertiary),
+              style: context.texts.bodySmall?.copyWith(
+                color: colors.textTertiary,
+              ),
             ),
           ],
         ),
@@ -171,7 +170,7 @@ class _AddSongsViewState extends State<AddSongsView> {
                   : 'Sin resultados',
               message: _search.isEmpty
                   ? 'Todas las canciones de tu biblioteca ya están en esta '
-                      'lista.'
+                        'lista.'
                   : 'Ninguna canción coincide con «$_search».',
             )
           : ListView.builder(
@@ -289,7 +288,7 @@ class _SelectableSongTile extends StatelessWidget {
         vertical: AppSpacing.xxs,
       ),
       child: Material(
-        color: selected ? colors.primary.withValues(alpha: 0.12) : null,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -301,7 +300,7 @@ class _SelectableSongTile extends StatelessWidget {
             ),
             child: Row(
               children: [
-                SongArtwork(song: song, size: 48),
+                SongArtwork(song: song, size: 48, radius: 24),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
@@ -325,8 +324,9 @@ class _SelectableSongTile extends StatelessWidget {
                         ].join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: context.texts.bodySmall
-                            ?.copyWith(color: colors.textTertiary),
+                        style: context.texts.bodySmall?.copyWith(
+                          color: colors.textTertiary,
+                        ),
                       ),
                     ],
                   ),

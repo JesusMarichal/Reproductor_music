@@ -3,48 +3,89 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/app_theme.dart';
 
-/// Selecciona la paleta activa y la persiste.
-///
-/// El controlador ya no define colores: sólo elige una [AppPalette] y deja
-/// que [buildAppTheme] derive el resto, de modo que todos los temas quedan
-/// igual de completos.
+/// Guarda el modo y el color de acento por separado.
 class ThemeController extends ChangeNotifier {
-  ThemeController({String? initialKey})
-    : _palette = AppPalettes.byKey(initialKey);
+  ThemeController({String? initialKey, String? initialAccentKey})
+    : _isDark = initialKey == 'light'
+          ? false
+          : initialKey == 'dark'
+          ? true
+          : AppPalettes.byKey(initialKey).isDark,
+      _accentKey =
+          _validAccent(initialAccentKey) ??
+          _validAccent(initialKey) ??
+          'midnight';
 
-  AppPalette _palette;
+  static const List<String> accentKeys = [
+    'midnight',
+    'ember',
+    'indigo',
+    'ocean',
+    'violet',
+    'forest',
+  ];
 
-  AppPalette get palette => _palette;
+  static String? _validAccent(String? key) =>
+      accentKeys.contains(key) ? key : null;
 
-  String get currentKey => _palette.key;
+  bool _isDark;
+  String _accentKey;
 
-  /// Claves en el orden en que se muestran en el selector.
-  List<String> get availableKeys =>
-      AppPalettes.all.map((p) => p.key).toList(growable: false);
+  bool get isDark => _isDark;
+  String get accentKey => _accentKey;
+  String get currentKey => _isDark ? 'dark' : 'light';
+  List<String> get availableKeys => const ['light', 'dark'];
 
-  ThemeData get theme => buildAppTheme(_palette);
+  AppPalette get palette {
+    final base = _isDark ? AppPalettes.neutralDark : AppPalettes.neutralLight;
+    final color = AppPalettes.byKey(_accentKey).primary;
+    return AppPalette(
+      key: base.key,
+      name: base.name,
+      brightness: base.brightness,
+      primary: color,
+      accent: color,
+      background: base.background,
+    );
+  }
 
-  /// Nombre legible de un tema, para el selector.
-  String themeName(String key) => AppPalettes.byKey(key).name;
+  ThemeData get theme => buildAppTheme(palette);
+  String themeName(String key) => key == 'light' ? 'Claro' : 'Oscuro';
+  String accentName(String key) => AppPalettes.byKey(key).name;
+  Color accentColor(String key) => AppPalettes.byKey(key).primary;
 
-  /// Color representativo con el que se dibuja la muestra del selector.
-  Color getThemeColor(String key) => AppPalettes.byKey(key).primary;
-
-  /// Fondo del tema, para que la muestra enseñe también el contraste.
-  Color getThemeBackground(String key) => AppPalettes.byKey(key).canvas;
-
-  bool isDarkTheme(String key) => AppPalettes.byKey(key).isDark;
-
-  /// Tonos completos de un tema, para dibujar su vista previa.
-  PaletteTones tonesFor(String key) => tonesOf(AppPalettes.byKey(key));
+  PaletteTones tonesFor(String key) {
+    final base = key == 'light'
+        ? AppPalettes.neutralLight
+        : AppPalettes.neutralDark;
+    final color = accentColor(_accentKey);
+    return tonesOf(
+      AppPalette(
+        key: base.key,
+        name: base.name,
+        brightness: base.brightness,
+        primary: color,
+        accent: color,
+        background: base.background,
+      ),
+    );
+  }
 
   Future<void> setTheme(String key) async {
-    if (key == _palette.key) return;
-    final next = AppPalettes.byKey(key);
-    if (next.key != key) return; // clave desconocida: no cambiamos nada
-    _palette = next;
+    if (key != 'light' && key != 'dark') return;
+    final next = key == 'dark';
+    if (_isDark == next) return;
+    _isDark = next;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('theme_key', key);
+  }
+
+  Future<void> setAccent(String key) async {
+    if (_validAccent(key) == null || _accentKey == key) return;
+    _accentKey = key;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('accent_key', key);
   }
 }

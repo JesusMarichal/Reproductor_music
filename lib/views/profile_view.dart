@@ -336,14 +336,9 @@ class _FloatingStats extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: [colors.surface3, colors.surface1],
         ),
-        border: Border.all(color: colors.primary.withValues(alpha: 0.22)),
+        border: Border.all(color: colors.border),
         boxShadow: [
           // Halo del color del tema bajo la tarjeta...
-          BoxShadow(
-            color: colors.primary.withValues(alpha: 0.22),
-            blurRadius: 32,
-            offset: const Offset(0, 14),
-          ),
           // ...y una sombra oscura que la separa del fondo.
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.5),

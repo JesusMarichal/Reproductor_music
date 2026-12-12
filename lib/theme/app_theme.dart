@@ -138,6 +138,24 @@ abstract final class AppPalettes {
     background: Color(0xFFFAFAFB),
   );
 
+  static const AppPalette neutralDark = AppPalette(
+    key: 'dark',
+    name: 'Oscuro',
+    brightness: Brightness.dark,
+    primary: Color(0xFFFF4438),
+    accent: Color(0xFFFF4438),
+    background: Color(0xFF1A1A1F),
+  );
+
+  static const AppPalette neutralLight = AppPalette(
+    key: 'light',
+    name: 'Claro',
+    brightness: Brightness.light,
+    primary: Color(0xFFD92D20),
+    accent: Color(0xFFD92D20),
+    background: Color(0xFFFAFAFB),
+  );
+
   static const AppPalette paper = AppPalette(
     key: 'paper',
     name: 'Papel',
@@ -253,8 +271,11 @@ class AppColors extends ThemeExtension<AppColors> {
       textTertiary: Color.lerp(textTertiary, other.textTertiary, t)!,
       primary: Color.lerp(primary, other.primary, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
-      artworkPlaceholder:
-          Color.lerp(artworkPlaceholder, other.artworkPlaceholder, t)!,
+      artworkPlaceholder: Color.lerp(
+        artworkPlaceholder,
+        other.artworkPlaceholder,
+        t,
+      )!,
     );
   }
 }
@@ -312,8 +333,9 @@ PaletteTones tonesOf(AppPalette palette) {
   final Color elevateTarget = isDark ? Colors.white : Colors.black;
   Color elevate(double amount) => Color.lerp(base, elevateTarget, amount)!;
 
-  final textPrimary =
-      isDark ? const Color(0xFFF5F5F7) : const Color(0xFF16181D);
+  final textPrimary = isDark
+      ? const Color(0xFFF5F5F7)
+      : const Color(0xFF16181D);
 
   return PaletteTones(
     palette: palette,
@@ -373,7 +395,9 @@ ThemeData buildAppTheme(AppPalette palette) {
     error: const Color(0xFFEF4444),
     onError: Colors.white,
     errorContainer: Color.lerp(const Color(0xFFEF4444), bg, 0.80)!,
-    onErrorContainer: isDark ? const Color(0xFFFCA5A5) : const Color(0xFF7F1D1D),
+    onErrorContainer: isDark
+        ? const Color(0xFFFCA5A5)
+        : const Color(0xFF7F1D1D),
     inverseSurface: textPrimary,
     onInverseSurface: bg,
     shadow: Colors.black,
@@ -486,11 +510,7 @@ ThemeData buildAppTheme(AppPalette palette) {
       ),
       minVerticalPadding: AppSpacing.sm,
     ),
-    dividerTheme: DividerThemeData(
-      color: border,
-      thickness: 1,
-      space: 1,
-    ),
+    dividerTheme: DividerThemeData(color: border, thickness: 1, space: 1),
     iconTheme: IconThemeData(color: textSecondary, size: 24),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: surface1,

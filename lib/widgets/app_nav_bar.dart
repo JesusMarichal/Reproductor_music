@@ -44,6 +44,7 @@ class AppNavBar extends StatelessWidget {
 
   static const double barHeight = 68;
   static const double _fabSize = 60;
+  static const double _centerY = 31;
 
   /// Holgura entre el botón y el borde de la muesca.
   static const double _notchMargin = 6;
@@ -51,7 +52,7 @@ class AppNavBar extends StatelessWidget {
   static double get _fabRadius => _fabSize / 2;
 
   /// Altura total ocupada, incluida la parte del botón que sobresale.
-  static double get totalHeight => barHeight + _fabRadius;
+  static double get totalHeight => barHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +63,7 @@ class AppNavBar extends StatelessWidget {
     );
 
     final colors = context.colors;
-    final onBrand = Theme.of(context).colorScheme.onPrimary;
+    final onBrand = colors.textSecondary;
     final half = items.length ~/ 2;
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
@@ -76,11 +77,12 @@ class AppNavBar extends StatelessWidget {
           ClipPath(
             clipper: _NotchedBarClipper(
               notchRadius: _fabRadius + _notchMargin,
+              notchCenterY: _centerY,
               cornerRadius: AppRadius.xl,
             ),
             child: Container(
               height: barHeight + bottomInset,
-              color: colors.primary,
+              color: colors.surface1,
               padding: EdgeInsets.only(bottom: bottomInset),
               child: Row(
                 children: [
@@ -108,7 +110,7 @@ class AppNavBar extends StatelessWidget {
           ),
           // Botón central, centrado sobre el borde superior de la barra.
           Positioned(
-            bottom: barHeight + bottomInset - _fabRadius,
+            bottom: bottomInset + barHeight - _centerY - _fabRadius,
             child: _CenterButton(
               size: _fabSize,
               tooltip: centerTooltip,
@@ -127,10 +129,12 @@ class AppNavBar extends StatelessWidget {
 class _NotchedBarClipper extends CustomClipper<Path> {
   const _NotchedBarClipper({
     required this.notchRadius,
+    required this.notchCenterY,
     required this.cornerRadius,
   });
 
   final double notchRadius;
+  final double notchCenterY;
   final double cornerRadius;
 
   @override
@@ -139,7 +143,7 @@ class _NotchedBarClipper extends CustomClipper<Path> {
 
     // La muesca se apoya en el borde superior, centrada horizontalmente.
     final guest = Rect.fromCircle(
-      center: Offset(size.width / 2, 0),
+      center: Offset(size.width / 2, notchCenterY),
       radius: notchRadius,
     );
 
@@ -161,6 +165,7 @@ class _NotchedBarClipper extends CustomClipper<Path> {
   @override
   bool shouldReclip(_NotchedBarClipper oldClipper) =>
       oldClipper.notchRadius != notchRadius ||
+      oldClipper.notchCenterY != notchCenterY ||
       oldClipper.cornerRadius != cornerRadius;
 }
 
@@ -204,7 +209,7 @@ class _NavButton extends StatelessWidget {
                   size: 25,
                   // Todos los iconos van en el color de contraste de la marca;
                   // el activo se distingue por opacidad plena y el punto.
-                  color: selected ? onBrand : onBrand.withValues(alpha: 0.62),
+                  color: selected ? context.colors.primary : onBrand,
                 ),
                 const SizedBox(height: AppSpacing.xs + 1),
                 AnimatedContainer(
@@ -212,7 +217,7 @@ class _NavButton extends StatelessWidget {
                   width: selected ? 5 : 0,
                   height: selected ? 5 : 0,
                   decoration: BoxDecoration(
-                    color: onBrand,
+                    color: context.colors.primary,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -256,7 +261,8 @@ class _CenterButton extends StatelessWidget {
             width: size,
             height: size,
             child: Center(
-              child: child ??
+              child:
+                  child ??
                   Icon(
                     Icons.person_rounded,
                     size: 26,

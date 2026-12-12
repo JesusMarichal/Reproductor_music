@@ -131,26 +131,59 @@ class _ThemeSection extends StatelessWidget {
     final themeCtrl = context.watch<ThemeController>();
     final keys = themeCtrl.availableKeys;
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: AppSpacing.md,
-        crossAxisSpacing: AppSpacing.md,
-        childAspectRatio: 0.86,
-      ),
-      itemCount: keys.length,
-      itemBuilder: (context, i) {
-        final key = keys[i];
-        return _ThemeCard(
-          tones: themeCtrl.tonesFor(key),
-          name: themeCtrl.themeName(key),
-          selected: themeCtrl.currentKey == key,
-          onTap: () => themeCtrl.setTheme(key),
-        );
-      },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Modo', style: context.texts.titleMedium),
+        const SizedBox(height: AppSpacing.md),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: AppSpacing.md,
+            crossAxisSpacing: AppSpacing.md,
+            childAspectRatio: 1.05,
+          ),
+          itemCount: keys.length,
+          itemBuilder: (context, i) {
+            final key = keys[i];
+            return _ThemeCard(
+              tones: themeCtrl.tonesFor(key),
+              name: themeCtrl.themeName(key),
+              selected: themeCtrl.currentKey == key,
+              onTap: () => themeCtrl.setTheme(key),
+            );
+          },
+        ),
+        const SizedBox(height: AppSpacing.xxl),
+        Text('Color de acento', style: context.texts.titleMedium),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Se usa en controles y detalles pequeños.',
+          style: context.texts.bodySmall?.copyWith(
+            color: context.colors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            for (final key in ThemeController.accentKeys)
+              ChoiceChip(
+                label: Text(themeCtrl.accentName(key)),
+                avatar: CircleAvatar(
+                  radius: 9,
+                  backgroundColor: themeCtrl.accentColor(key),
+                ),
+                selected: themeCtrl.accentKey == key,
+                onSelected: (_) => themeCtrl.setAccent(key),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -269,7 +302,7 @@ class _ThemePreview extends StatelessWidget {
                     Container(
                       height: 12,
                       decoration: BoxDecoration(
-                        color: tones.primary,
+                        color: tones.surface1,
                         borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(5),
                         ),
@@ -315,7 +348,7 @@ class _PreviewRow extends StatelessWidget {
           height: 14,
           decoration: BoxDecoration(
             color: tones.surface2,
-            borderRadius: BorderRadius.circular(3),
+            shape: BoxShape.circle,
           ),
         ),
         const SizedBox(width: AppSpacing.xs + 1),

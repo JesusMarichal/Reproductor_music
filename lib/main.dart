@@ -28,10 +28,14 @@ Future<void> main() async {
 
   final prefs = await SharedPreferences.getInstance();
   final savedTheme = prefs.getString('theme_key');
+  final savedAccent = prefs.getString('accent_key');
 
   runApp(
     ChangeNotifierProvider(
-      create: (_) => ThemeController(initialKey: savedTheme),
+      create: (_) => ThemeController(
+        initialKey: savedTheme,
+        initialAccentKey: savedAccent,
+      ),
       child: const KissMusicApp(),
     ),
   );

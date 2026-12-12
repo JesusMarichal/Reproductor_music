@@ -80,14 +80,8 @@ class _SplashViewState extends State<SplashView>
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: colors.brandGradient,
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.primary.withValues(alpha: 0.30),
-                        blurRadius: 40,
-                        spreadRadius: 2,
-                      ),
-                    ],
+                    color: colors.surface2,
+                    border: Border.all(color: colors.border),
                   ),
                   child: ClipOval(
                     child: Image.asset(
@@ -110,8 +104,9 @@ class _SplashViewState extends State<SplashView>
               const SizedBox(height: AppSpacing.xs),
               Text(
                 'Tu biblioteca, sin distracciones',
-                style: context.texts.bodySmall
-                    ?.copyWith(color: colors.textTertiary),
+                style: context.texts.bodySmall?.copyWith(
+                  color: colors.textTertiary,
+                ),
               ),
               const SizedBox(height: AppSpacing.huge),
               SizedBox(

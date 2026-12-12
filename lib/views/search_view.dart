@@ -249,11 +249,9 @@ class _SearchViewState extends State<SearchView>
                 AppSpacing.sm,
               ),
               decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.14),
+                color: colors.surface1,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(
-                  color: colors.primary.withValues(alpha: 0.35),
-                ),
+                border: Border.all(color: colors.border),
               ),
               child: Row(
                 children: [
@@ -511,11 +509,7 @@ class _ResultTile extends StatelessWidget {
         vertical: AppSpacing.xxs,
       ),
       child: Material(
-        color: selected
-            ? colors.primary.withValues(alpha: 0.12)
-            : isCurrent
-            ? colors.primary.withValues(alpha: 0.10)
-            : null,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -530,7 +524,7 @@ class _ResultTile extends StatelessWidget {
               children: [
                 // Mismo tamaño que en la biblioteca: la carátula marca el alto
                 // de la fila y, si no, la lista encoge al cambiar de pestaña.
-                SongArtwork(song: song, size: 52),
+                SongArtwork(song: song, size: 52, radius: 26),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(

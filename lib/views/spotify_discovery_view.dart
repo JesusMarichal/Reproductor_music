@@ -146,17 +146,14 @@ class _SpotifyDiscoveryViewState extends State<SpotifyDiscoveryView> {
                       separatorBuilder: (_, __) => const SizedBox(height: 6),
                       itemBuilder: (context, i) {
                         final r = _results[i];
-                        return Card(
-                          margin: EdgeInsets.zero,
-                          child: ListTile(
-                            title: Text(r['name'] ?? ''),
-                            subtitle: Text(
-                              '${r['artists'] ?? ''} • ${r['album'] ?? ''}',
-                            ),
-                            trailing: IconButton(
-                              icon: const Icon(Icons.open_in_new),
-                              onPressed: () => _openInSpotify(r['url'] ?? ''),
-                            ),
+                        return ListTile(
+                          title: Text(r['name'] ?? ''),
+                          subtitle: Text(
+                            '${r['artists'] ?? ''} • ${r['album'] ?? ''}',
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.open_in_new),
+                            onPressed: () => _openInSpotify(r['url'] ?? ''),
                           ),
                         );
                       },

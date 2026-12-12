@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -132,15 +131,18 @@ class _LibraryHeader extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   count == 1 ? '1 canción' : '$count canciones',
-                  style: context.texts.bodySmall
-                      ?.copyWith(color: colors.textTertiary),
+                  style: context.texts.bodySmall?.copyWith(
+                    color: colors.textTertiary,
+                  ),
                 ),
               ],
             ),
           ),
           IconButton(
             icon: const Icon(Icons.shuffle_rounded),
-            tooltip: shuffleOn ? 'Desactivar aleatorio' : 'Reproducir aleatorio',
+            tooltip: shuffleOn
+                ? 'Desactivar aleatorio'
+                : 'Reproducir aleatorio',
             isSelected: shuffleOn,
             color: shuffleOn ? colors.primary : colors.textSecondary,
             onPressed: () async {
@@ -191,7 +193,7 @@ class _SongTile extends StatelessWidget {
         vertical: AppSpacing.xxs,
       ),
       child: Material(
-        color: isCurrent ? colors.primary.withValues(alpha: 0.10) : null,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -204,7 +206,7 @@ class _SongTile extends StatelessWidget {
             ),
             child: Row(
               children: [
-                SongArtwork(song: song, size: 52),
+                SongArtwork(song: song, size: 52, radius: 26),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
@@ -216,8 +218,9 @@ class _SongTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.texts.titleSmall?.copyWith(
-                          color:
-                              isCurrent ? colors.primary : colors.textPrimary,
+                          color: isCurrent
+                              ? colors.primary
+                              : colors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xxs),
@@ -227,8 +230,9 @@ class _SongTile extends StatelessWidget {
                             : 'Artista desconocido',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: context.texts.bodySmall
-                            ?.copyWith(color: colors.textTertiary),
+                        style: context.texts.bodySmall?.copyWith(
+                          color: colors.textTertiary,
+                        ),
                       ),
                     ],
                   ),
@@ -322,7 +326,7 @@ class _SongTile extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  SongArtwork(song: song, size: 56),
+                  SongArtwork(song: song, size: 56, radius: 28),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
@@ -339,8 +343,9 @@ class _SongTile extends StatelessWidget {
                           song.artist ?? 'Artista desconocido',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: sheetContext.texts.bodySmall
-                              ?.copyWith(color: sheetContext.colors.textTertiary),
+                          style: sheetContext.texts.bodySmall?.copyWith(
+                            color: sheetContext.colors.textTertiary,
+                          ),
                         ),
                       ],
                     ),

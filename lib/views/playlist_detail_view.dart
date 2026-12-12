@@ -145,7 +145,7 @@ class _PlaylistHeader extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    colors.primary.withValues(alpha: 0.28),
+                    colors.surface1,
                     Theme.of(context).scaffoldBackgroundColor,
                   ],
                 ),
@@ -418,7 +418,7 @@ class _TrackTile extends StatelessWidget {
         vertical: AppSpacing.xxs,
       ),
       child: Material(
-        color: isCurrent ? colors.primary.withValues(alpha: 0.10) : null,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -437,7 +437,7 @@ class _TrackTile extends StatelessWidget {
             ),
             child: Row(
               children: [
-                SongArtwork(song: song, size: 48),
+                SongArtwork(song: song, size: 48, radius: 24),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(

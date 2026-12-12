@@ -1,43 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:on_audio_query/on_audio_query.dart';
+
 import '../controllers/home_controller.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_empty_state.dart';
 import '../widgets/now_playing_indicator.dart';
-
-// ... (in build method)
-
+import '../widgets/song_artwork.dart';
 import 'home_view.dart' show formatDuration;
 
-class FavoritesView extends StatefulWidget {
+class FavoritesView extends StatelessWidget {
   const FavoritesView({super.key});
-
-  @override
-  State<FavoritesView> createState() => _FavoritesViewState();
-}
-
-class _FavoritesViewState extends State<FavoritesView>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _animController;
-  late final Animation<double> _pulse;
-
-  @override
-  void initState() {
-    super.initState();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-    _pulse = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _animController, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _animController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,338 +27,153 @@ class _FavoritesViewState extends State<FavoritesView>
       );
     }
 
-    return Column(
+    final colors = context.colors;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
       children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(12),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
+          child: Row(
             children: [
-              // Header card con acción reproducir todo
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Theme.of(context).primaryColor,
-                      Theme.of(context).primaryColor.withValues(alpha: 0.9),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: 8,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
+              Icon(Icons.favorite_rounded, color: colors.primary, size: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: const BoxDecoration(
-                        color: Colors.white24,
-                        shape: BoxShape.circle,
+                    Text('Tus favoritos', style: context.texts.titleLarge),
+                    Text(
+                      '${favoriteSongs.length} canciones',
+                      style: context.texts.bodySmall?.copyWith(
+                        color: colors.textSecondary,
                       ),
-                      child: const Icon(
-                        Icons.play_arrow,
-                        color: Colors.white,
-                        size: 32,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Reproducir favoritos',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${favoriteSongs.length} canciones',
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: Theme.of(context).primaryColor,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      icon: const Icon(Icons.play_arrow),
-                      label: const Text('Reproducir'),
-                      onPressed: () async {
-                        // El messenger se captura antes del await: después,
-                        // el context podría estar desmontado.
-                        final messenger = ScaffoldMessenger.of(context);
-                        try {
-                          controller.queueTitle = 'Música que te gustó';
-                          await controller.audioService.setQueueFromSongs(
-                            favoriteSongs,
-                          );
-                          await controller.audioService.playIndex(0);
-                          messenger.showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Reproduciendo ${favoriteSongs.length} favoritos',
-                              ),
-                            ),
-                          );
-                        } catch (e) {
-                          messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text('Error al reproducir favoritos'),
-                            ),
-                          );
-                        }
-                      },
                     ),
                   ],
                 ),
               ),
-
-              const SizedBox(height: 12),
-
-              // Lista de favoritos (estilo igual al Home: artwork, título, artista, duración)
-              ...favoriteSongs.map((song) {
-                final isCandidate = controller.currentSong?.id == song.id;
-                final intSongId = int.tryParse(song.id) ?? 0;
-
-                Widget cardContent = Card(
-                  elevation: 4,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () async {
-                      // Play logic
-                      final isSame = controller.currentSong?.id == song.id;
-
-                      // If already playing this song, just toggle (and don't open player)
-                      if (isSame) {
-                        await controller.togglePlayPause();
-                        return; // Don't open PlayerView on pause/play
-                      }
-
-                      // If different song, play it
-                      final startIndex = favoriteSongs.indexWhere(
-                        (s) => s.id == song.id,
-                      );
-                      if (startIndex == -1) return;
-
-                      try {
-                        controller.queueTitle = 'Música que te gustó';
-                        await controller.audioService.setQueueFromSongs(
-                          favoriteSongs,
-                        );
-                        await controller.audioService.playIndex(startIndex);
-                        // PlayerView auto-open removed per user request
-                      } catch (e) {
-                        // fallback
-                        if (song.uri != null) {
-                          await controller.audioService.playUri(song.uri!);
-                        }
-                      }
-                    },
-                    child: SizedBox(
-                      height: 68,
-                      child: Row(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8.0,
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: QueryArtworkWidget(
-                                id: intSongId,
-                                type: ArtworkType.AUDIO,
-                                artworkBorder: BorderRadius.zero,
-                                keepOldArtwork: true,
-                                nullArtworkWidget: Container(
-                                  width: 56,
-                                  height: 56,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.primary.withValues(alpha: 0.12),
-                                  child: const Icon(
-                                    Icons.music_note,
-                                    size: 28,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                                size: 56,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  song.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${song.artist ?? 'Desconocido'}${(song.album != null && song.album!.isNotEmpty) ? ' • ${song.album}' : ''}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: Colors.grey[600],
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Padding(
-                            padding: const EdgeInsets.only(right: 12.0),
-                            child: Row(
-                              children: [
-                                Text(
-                                  formatDuration(song.duration),
-                                  style: TextStyle(
-                                    color: Colors.grey[700],
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                if (isCandidate)
-                                  StreamBuilder<bool>(
-                                    stream: controller
-                                        .audioService
-                                        .player
-                                        .playingStream,
-                                    initialData:
-                                        controller.audioService.player.playing,
-                                    builder: (context, snap) {
-                                      final playing = snap.data ?? false;
-
-                                      WidgetsBinding.instance
-                                          .addPostFrameCallback((_) {
-                                            if (!mounted) return;
-                                            if (playing &&
-                                                !_animController.isAnimating) {
-                                              _animController.repeat(
-                                                reverse: true,
-                                              );
-                                            } else if (!playing &&
-                                                _animController.isAnimating) {
-                                              _animController.stop();
-                                            }
-                                          });
-
-                                      return NowPlayingIndicator(
-                                        isPlaying: playing,
-                                        barWidth: 3,
-                                        minHeight: 3,
-                                        maxHeight: 12,
-                                      );
-                                    },
-                                  )
-                                else
-                                  const SizedBox(width: 28, height: 14),
-                              ],
-                            ),
-                          ),
-                        ],
+              IconButton.filledTonal(
+                tooltip: 'Reproducir favoritos',
+                icon: const Icon(Icons.play_arrow_rounded),
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  try {
+                    controller.queueTitle = 'Música que te gustó';
+                    await controller.audioService.setQueueFromSongs(
+                      favoriteSongs,
+                    );
+                    await controller.audioService.playIndex(0);
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Reproduciendo ${favoriteSongs.length} favoritos',
+                        ),
                       ),
-                    ),
-                  ),
-                );
-
-                Widget decorated = Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6.0),
-                  child: cardContent,
-                );
-
-                if (isCandidate) {
-                  return StreamBuilder<bool>(
-                    stream: controller.audioService.player.playingStream,
-                    initialData: controller.audioService.player.playing,
-                    builder: (context, snap) {
-                      final playing = snap.data ?? false;
-                      if (!playing) return decorated;
-
-                      return AnimatedBuilder(
-                        animation: _pulse,
-                        builder: (context, child) {
-                          final p = _pulse.value;
-                          final base = Theme.of(context).colorScheme.primary;
-                          final innerAlpha = 0.10 + 0.18 * p;
-                          final radius = 0.9 + 0.25 * p;
-                          return Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Positioned.fill(
-                                child: IgnorePointer(
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 6.0,
-                                      vertical: 6.0,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(14),
-                                      gradient: RadialGradient(
-                                        center: const Alignment(-0.2, -0.1),
-                                        radius: radius,
-                                        colors: [
-                                          base.withValues(alpha: innerAlpha),
-                                          base.withValues(alpha: 0.0),
-                                        ],
-                                        stops: const [0.0, 1.0],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 6.0,
-                                ),
-                                child: cardContent,
-                              ),
-                            ],
-                          );
-                        },
-                      );
-                    },
-                  );
-                }
-
-                return decorated;
-              }),
+                    );
+                  } catch (_) {
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('Error al reproducir favoritos'),
+                      ),
+                    );
+                  }
+                },
+              ),
             ],
           ),
         ),
+        for (final song in favoriteSongs)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                onTap: () async {
+                  final isSame = controller.currentSong?.id == song.id;
+                  if (isSame) {
+                    await controller.togglePlayPause();
+                    return;
+                  }
+                  final startIndex = favoriteSongs.indexWhere(
+                    (s) => s.id == song.id,
+                  );
+                  if (startIndex == -1) return;
+                  try {
+                    controller.queueTitle = 'Música que te gustó';
+                    await controller.audioService.setQueueFromSongs(
+                      favoriteSongs,
+                    );
+                    await controller.audioService.playIndex(startIndex);
+                  } catch (_) {
+                    if (song.uri != null) {
+                      await controller.audioService.playUri(song.uri!);
+                    }
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      SongArtwork(song: song, size: 52, radius: 26),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              song.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.texts.titleSmall?.copyWith(
+                                color: controller.currentSong?.id == song.id
+                                    ? colors.primary
+                                    : colors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${song.artist ?? 'Desconocido'}${(song.album != null && song.album!.isNotEmpty) ? ' • ${song.album}' : ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.texts.bodySmall?.copyWith(
+                                color: colors.textTertiary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        formatDuration(song.duration),
+                        style: context.texts.bodySmall?.copyWith(
+                          color: colors.textTertiary,
+                        ),
+                      ),
+                      if (controller.currentSong?.id == song.id)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: StreamBuilder<bool>(
+                            stream:
+                                controller.audioService.player.playingStream,
+                            initialData: controller.audioService.player.playing,
+                            builder: (context, snap) => NowPlayingIndicator(
+                              isPlaying: snap.data ?? false,
+                              barWidth: 3,
+                              minHeight: 3,
+                              maxHeight: 12,
+                              color: colors.primary,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
