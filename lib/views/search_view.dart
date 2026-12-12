@@ -11,7 +11,6 @@ import '../services/preview_service.dart';
 import '../services/youtube_service.dart';
 import '../utils/text_fold.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_empty_state.dart';
 import '../widgets/music_loader.dart';
 import '../widgets/song_artwork.dart';
 import '../widgets/youtube_key_dialog.dart';
@@ -32,7 +31,9 @@ import 'home_view.dart' show formatDuration;
 /// Es una pestaña del contenedor principal: no define barra superior propia
 /// ni cierra la pantalla al reproducir.
 class SearchView extends StatefulWidget {
-  const SearchView({super.key});
+  const SearchView({super.key, this.initialOnCloud = false});
+
+  final bool initialOnCloud;
 
   @override
   State<SearchView> createState() => _SearchViewState();
@@ -43,7 +44,11 @@ const int _minCloudQuery = 3;
 class _SearchViewState extends State<SearchView>
     with SingleTickerProviderStateMixin {
   final TextEditingController _queryController = TextEditingController();
-  late final TabController _tabs = TabController(length: 2, vsync: this)
+  late final TabController _tabs = TabController(
+    length: 2,
+    initialIndex: widget.initialOnCloud ? 1 : 0,
+    vsync: this,
+  )
     ..addListener(_onTabChanged);
   final Set<String> _selected = {};
   String _query = '';
@@ -113,10 +118,10 @@ class _SearchViewState extends State<SearchView>
   Future<void> _searchCloud({bool auto = false}) async {
     _debounce?.cancel();
     final query = _query.trim();
-    if (query.isEmpty || _ytLoading) return;
+    if (query.isEmpty) return;
     if (auto && query.length < _minCloudQuery) return;
     // Ya buscada (con resultados o con un error que no se arregla solo).
-    if (_ytQuery == query && (_ytResults != null || auto)) return;
+    if (_ytQuery == query && (_ytResults != null || _ytLoading || auto)) return;
 
     setState(() {
       _ytLoading = true;
@@ -131,7 +136,9 @@ class _SearchViewState extends State<SearchView>
       if (!mounted || _ytQuery != query) return;
       setState(() => _ytError = e);
     } finally {
-      if (mounted) setState(() => _ytLoading = false);
+      if (mounted && _ytQuery == query) {
+        setState(() => _ytLoading = false);
+      }
     }
   }
 
@@ -183,11 +190,19 @@ class _SearchViewState extends State<SearchView>
             controller: _queryController,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: _onCloud
-                  ? 'Canciones o artistas en Internet'
-                  : 'Título, artista o álbum',
-              prefixIcon: Icon(
-                _onCloud ? Icons.cloud_outlined : Icons.search_rounded,
+              hintText: _onCloud ? 'Buscar en Internet' : 'Buscar canciones',
+              prefixIcon: const Icon(Icons.search_rounded),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              filled: true,
+              fillColor: context.colors.surface1,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderSide: BorderSide.none,
               ),
               suffixIcon: _query.isEmpty
                   ? null
@@ -228,6 +243,7 @@ class _SearchViewState extends State<SearchView>
   Widget _libraryTab(HomeController home) {
     final colors = context.colors;
     final results = _filter(home.songs);
+    final hasQuery = _query.trim().isNotEmpty;
 
     return Column(
       children: [
@@ -283,20 +299,36 @@ class _SearchViewState extends State<SearchView>
               ),
             ),
           ),
+        if (hasQuery && results.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              0,
+              AppSpacing.xl,
+              AppSpacing.sm,
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '${results.length} ${results.length == 1 ? 'resultado' : 'resultados'}',
+                style: context.texts.bodySmall?.copyWith(
+                  color: colors.textTertiary,
+                ),
+              ),
+            ),
+          ),
         Expanded(
-          child: results.isEmpty
-              ? AppEmptyState(
-                  icon: _query.trim().isEmpty
-                      ? Icons.search_rounded
-                      : Icons.search_off_rounded,
-                  title: _query.trim().isEmpty
-                      ? 'Busca en tu biblioteca'
-                      : 'Sin resultados',
-                  message: _query.trim().isEmpty
-                      ? 'Escribe el título de una canción, un artista o un '
-                            'álbum.'
-                      : 'No hay ninguna canción que coincida con «${_query.trim()}». '
-                            'Desliza a Nube para buscarla en Internet.',
+          child: !hasQuery
+              ? const _SearchHint(
+                  icon: Icons.search_rounded,
+                  title: 'Busca en tu biblioteca',
+                  message: 'Encuentra canciones por título, artista o álbum.',
+                )
+              : results.isEmpty
+              ? const _SearchHint(
+                  icon: Icons.search_off_rounded,
+                  title: 'Sin resultados',
+                  message: 'Prueba con otro título, artista o álbum.',
                 )
               : ListView.builder(
                   padding: const EdgeInsets.only(bottom: AppSpacing.lg),
@@ -315,6 +347,10 @@ class _SearchViewState extends State<SearchView>
       selected: _selected.contains(song.id),
       onToggleSelection: () => _toggleSelection(song.id),
       onPlay: () {
+        if (_selected.isNotEmpty) {
+          _toggleSelection(song.id);
+          return;
+        }
         final index = home.songs.indexWhere((s) => s.id == song.id);
         if (index != -1) home.playAt(index);
       },
@@ -324,20 +360,17 @@ class _SearchViewState extends State<SearchView>
 
   Widget _cloudTab() {
     if (_query.trim().isEmpty) {
-      return const AppEmptyState(
+      return const _SearchHint(
         icon: Icons.cloud_outlined,
-        title: 'Busca en la nube',
-        message:
-            'Escribe una canción o un artista y escucha una vista previa de '
-            '30 segundos.',
+        title: 'Busca en Internet',
+        message: 'Escucha una vista previa antes de elegir.',
       );
     }
     return CustomScrollView(
       slivers: [
         const SliverToBoxAdapter(
           child: _SectionHeader(
-            'Internet',
-            icon: Icons.download_rounded,
+            'Resultados en Internet',
             caption: 'Vista previa · 30 s',
           ),
         ),
@@ -547,8 +580,6 @@ class _ResultTile extends StatelessWidget {
                           song.artist?.trim().isNotEmpty == true
                               ? song.artist!.trim()
                               : 'Artista desconocido',
-                          if (song.album?.trim().isNotEmpty == true)
-                            song.album!.trim(),
                           if (formatDuration(song.duration).isNotEmpty)
                             formatDuration(song.duration),
                         ].join(' · '),
@@ -561,24 +592,36 @@ class _ResultTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.playlist_add_rounded),
-                  iconSize: 20,
-                  tooltip: 'Añadir a una lista',
-                  color: colors.textTertiary,
-                  onPressed: onAddToPlaylist,
-                ),
-                IconButton(
-                  icon: Icon(
-                    selected
-                        ? Icons.check_circle_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                  ),
-                  iconSize: 20,
-                  tooltip: selected ? 'Quitar de la selección' : 'Seleccionar',
-                  color: selected ? colors.primary : colors.textTertiary,
-                  onPressed: onToggleSelection,
-                ),
+                selected
+                    ? IconButton(
+                        icon: const Icon(Icons.check_circle_rounded),
+                        iconSize: 20,
+                        tooltip: 'Quitar de la selección',
+                        color: colors.primary,
+                        onPressed: onToggleSelection,
+                      )
+                    : PopupMenuButton<String>(
+                        tooltip: 'Opciones de canción',
+                        icon: Icon(
+                          Icons.more_vert_rounded,
+                          size: 20,
+                          color: colors.textTertiary,
+                        ),
+                        onSelected: (action) {
+                          if (action == 'add') onAddToPlaylist();
+                          if (action == 'select') onToggleSelection();
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(
+                            value: 'add',
+                            child: Text('Añadir a una lista'),
+                          ),
+                          PopupMenuItem(
+                            value: 'select',
+                            child: Text('Seleccionar'),
+                          ),
+                        ],
+                      ),
               ],
             ),
           ),
@@ -588,11 +631,48 @@ class _ResultTile extends StatelessWidget {
   }
 }
 
+class _SearchHint extends StatelessWidget {
+  const _SearchHint({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 32, color: colors.textTertiary),
+            const SizedBox(height: AppSpacing.md),
+            Text(title, style: context.texts.titleMedium),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: context.texts.bodyMedium?.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader(this.text, {this.icon, this.caption});
+  const _SectionHeader(this.text, {this.caption});
 
   final String text;
-  final IconData? icon;
   final String? caption;
 
   @override
@@ -606,10 +686,6 @@ class _SectionHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 20, color: context.colors.primary),
-            const SizedBox(width: AppSpacing.sm),
-          ],
           Text(text, style: context.texts.titleMedium),
           if (caption != null) ...[
             const Spacer(),
@@ -635,21 +711,16 @@ class _YouTubeSearchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    return _TileFrame(
-      onTap: onTap,
-      leading: Container(
-        width: 52,
-        height: 52,
-        decoration: BoxDecoration(
-          color: colors.surface2,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: onTap,
+          icon: const Icon(Icons.search_rounded, size: 18),
+          label: Text('Buscar «$query»'),
         ),
-        child: Icon(Icons.search_rounded, color: colors.primary),
       ),
-      title: 'Buscar «$query» en Internet',
-      subtitle: 'O pulsa buscar en el teclado',
-      trailing: Icon(Icons.chevron_right_rounded, color: colors.textTertiary),
     );
   }
 }
@@ -667,7 +738,7 @@ class _YouTubeTile extends StatelessWidget {
     return _TileFrame(
       onTap: onTap,
       leading: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
+        borderRadius: BorderRadius.circular(26),
         child: Image.network(
           track.thumbnailUrl,
           width: 52,
@@ -875,54 +946,19 @@ class _SourceTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.all(AppSpacing.xs),
-      decoration: BoxDecoration(
-        color: colors.surface1,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: colors.border),
-      ),
-      child: TabBar(
-        controller: controller,
-        indicatorSize: TabBarIndicatorSize.tab,
-        dividerHeight: 0,
-        indicator: BoxDecoration(
-          color: colors.primary,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-        ),
-        labelColor: Theme.of(context).colorScheme.onPrimary,
-        unselectedLabelColor: colors.textSecondary,
-        labelStyle: context.texts.labelLarge?.copyWith(
-          fontWeight: FontWeight.w600,
-        ),
-        splashBorderRadius: BorderRadius.circular(AppRadius.pill),
-        tabs: const [
-          _SourceTab(icon: Icons.library_music_rounded, label: 'Biblioteca'),
-          _SourceTab(icon: Icons.cloud_rounded, label: 'Nube'),
-        ],
-      ),
-    );
-  }
-}
-
-class _SourceTab extends StatelessWidget {
-  const _SourceTab({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tab(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 18),
-          const SizedBox(width: AppSpacing.sm),
-          Text(label),
-        ],
-      ),
+    return TabBar(
+      controller: controller,
+      indicatorSize: TabBarIndicatorSize.label,
+      indicatorColor: colors.primary,
+      indicatorWeight: 2,
+      dividerColor: colors.border,
+      labelColor: colors.textPrimary,
+      unselectedLabelColor: colors.textTertiary,
+      labelStyle: context.texts.labelLarge,
+      tabs: const [
+        Tab(text: 'Biblioteca'),
+        Tab(text: 'Internet'),
+      ],
     );
   }
 }

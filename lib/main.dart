@@ -29,6 +29,7 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final savedTheme = prefs.getString('theme_key');
   final savedAccent = prefs.getString('accent_key');
+  final hasSeenIntro = prefs.getBool('has_seen_intro_v1') ?? false;
 
   runApp(
     ChangeNotifierProvider(
@@ -36,7 +37,7 @@ Future<void> main() async {
         initialKey: savedTheme,
         initialAccentKey: savedAccent,
       ),
-      child: const KissMusicApp(),
+      child: KissMusicApp(hasSeenIntro: hasSeenIntro),
     ),
   );
 
@@ -62,7 +63,9 @@ Future<void> _ensureNotificationPermission() async {
 }
 
 class KissMusicApp extends StatelessWidget {
-  const KissMusicApp({super.key});
+  const KissMusicApp({super.key, required this.hasSeenIntro});
+
+  final bool hasSeenIntro;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +85,7 @@ class KissMusicApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: theme,
         routes: {'/discovery': (_) => const SpotifyDiscoveryView()},
-        home: const SplashView(),
+        home: SplashView(showIntro: !hasSeenIntro),
       ),
     );
   }
@@ -91,13 +94,13 @@ class KissMusicApp extends StatelessWidget {
 /// Destinos de la app. El botón central de la barra no es un destino: abre el
 /// perfil, desde donde se llega a los ajustes.
 enum AppTab {
-  songs(
-    Icons.library_music_outlined,
-    Icons.library_music,
-    'Canciones',
-    'Kiss Music',
+  songs(Icons.library_music_outlined, Icons.library_music, 'Canciones', 'KISS'),
+  search(
+    Icons.search_rounded,
+    Icons.search_rounded,
+    'Descubrir',
+    'Descubrir Canciones',
   ),
-  search(Icons.search_rounded, Icons.search_rounded, 'Buscar', 'Buscar'),
   playlists(
     Icons.queue_music_outlined,
     Icons.queue_music,
@@ -132,18 +135,43 @@ class ReproductorHome extends StatefulWidget {
 
 class _ReproductorHomeState extends State<ReproductorHome> {
   AppTab _tab = AppTab.songs;
+  bool _discoverOnInternet = false;
+  int _searchKey = 0;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_tab.title)),
+      appBar: AppBar(
+        title: _tab == AppTab.songs
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Image.asset('assets/kiss_lips.png', width: 34, height: 28),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(_tab.title),
+                ],
+              )
+            : Text(_tab.title),
+        actions: _tab == AppTab.songs
+            ? [
+                IconButton(
+                  onPressed: null,
+                  icon: const Icon(Icons.download_rounded),
+                  tooltip: 'Descargas (próximamente)',
+                ),
+              ]
+            : null,
+      ),
       body: IndexedStack(
         index: _tab.index,
-        children: const [
-          HomeView(),
-          SearchView(),
-          PlaylistsView(),
-          FavoritesView(),
+        children: [
+          HomeView(onDiscover: _openDiscovery),
+          SearchView(
+            key: ValueKey(_searchKey),
+            initialOnCloud: _discoverOnInternet,
+          ),
+          const PlaylistsView(),
+          const FavoritesView(),
         ],
       ),
       bottomNavigationBar: Column(
@@ -184,4 +212,10 @@ class _ReproductorHomeState extends State<ReproductorHome> {
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const ProfileView()));
   }
+
+  void _openDiscovery() => setState(() {
+    _discoverOnInternet = true;
+    _searchKey++;
+    _tab = AppTab.search;
+  });
 }

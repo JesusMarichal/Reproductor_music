@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../main.dart';
 import '../theme/app_theme.dart';
+import 'intro_view.dart';
 
 /// Pantalla de arranque. Muestra la marca mientras la app se inicializa y
 /// pasa a la biblioteca.
 class SplashView extends StatefulWidget {
-  const SplashView({super.key});
+  const SplashView({super.key, required this.showIntro});
+
+  final bool showIntro;
 
   @override
   State<SplashView> createState() => _SplashViewState();
@@ -44,7 +47,8 @@ class _SplashViewState extends State<SplashView>
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
           transitionDuration: AppDuration.slow,
-          pageBuilder: (_, __, ___) => const ReproductorHome(),
+          pageBuilder: (_, __, ___) =>
+              widget.showIntro ? const IntroView() : const ReproductorHome(),
           transitionsBuilder: (_, animation, __, child) =>
               FadeTransition(opacity: animation, child: child),
         ),

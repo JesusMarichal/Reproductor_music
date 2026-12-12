@@ -74,6 +74,8 @@ flutter:
     # Se declara el fichero, no el directorio: así no se empaqueta
     # por accidente nada que se deje suelto en assets/.
     - assets/logo_music_app.png
+    - assets/intro_woman.jpg
+    - assets/kiss_lips.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -94,7 +94,7 @@ class _SpotifyDiscoveryViewState extends State<SpotifyDiscoveryView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Encontrar Nuevos Temas')),
+      appBar: AppBar(title: const Text('Descubrir Canciones')),
       body: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Column(

@@ -20,7 +20,9 @@ String formatDuration(int? ms) {
 }
 
 class HomeView extends StatefulWidget {
-  const HomeView({super.key});
+  const HomeView({super.key, required this.onDiscover});
+
+  final VoidCallback onDiscover;
 
   @override
   State<HomeView> createState() => HomeViewState();
@@ -67,12 +69,11 @@ class HomeViewState extends State<HomeView> {
     if (controller.songs.isEmpty) {
       return AppEmptyState(
         icon: Icons.library_music_outlined,
-        title: 'Tu biblioteca está vacía',
+        title: 'Todavía no tienes canciones',
         message:
-            'No encontramos canciones en este dispositivo. Copia algo de '
-            'música y vuelve a buscar.',
-        actionLabel: 'Buscar de nuevo',
-        onAction: controller.loadSongs,
+            'Descubre canciones en Internet o añade música a tu dispositivo.',
+        actionLabel: 'Descubrir Canciones',
+        onAction: widget.onDiscover,
       );
     }
 

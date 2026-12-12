@@ -1594,6 +1594,7 @@ String _formatDuration(Duration d) {
 
 /// Detalles de la canción, al tocar el título.
 void _showSongDetails(BuildContext context, Song song) {
+  final player = context.read<HomeController>().audioService.player;
   showModalBottomSheet<void>(
     context: context,
     builder: (sheetContext) => SafeArea(
@@ -1624,6 +1625,29 @@ void _showSongDetails(BuildContext context, Song song) {
               ),
               subtitle: const Text('Duración'),
             ),
+          StreamBuilder<Duration>(
+            stream: player.positionStream,
+            initialData: player.position,
+            builder: (context, snapshot) {
+              final total = player.duration ??
+                  Duration(milliseconds: song.duration ?? 0);
+              if (total <= Duration.zero) return const SizedBox.shrink();
+              final current = snapshot.data ?? Duration.zero;
+              final elapsed = current > total ? total : current;
+              final progress =
+                  (elapsed.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
+              return ListTile(
+                leading: const Icon(Icons.timelapse_rounded),
+                title: Text(
+                  '${_formatDuration(elapsed)} / ${_formatDuration(total)}',
+                ),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: LinearProgressIndicator(value: progress),
+                ),
+              );
+            },
+          ),
           const SizedBox(height: AppSpacing.sm),
         ],
       ),
