@@ -8,8 +8,8 @@ plugins {
 }
 
 android {
-    namespace = "com.example.reproductor_music"
-    compileSdk = flutter.compileSdkVersion
+    namespace = "com.abstracdev.kissmusic"
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
     // Load keystore properties if present (local file - NOT committed)
     val keystorePropertiesFile = rootProject.file("key.properties")
@@ -28,19 +28,16 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.reproductor_music"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        applicationId = "com.abstracdev.kissmusic"
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
     buildTypes {
         release {
-            // Use release signing if key.properties exists, otherwise fallback to debug signing.
+            // Sign Play uploads with the local upload key.
             if (hasKeystore) {
                 signingConfig = signingConfigs.create("release").apply {
                     storeFile = file(keystoreProperties["storeFile"] as String)
@@ -49,8 +46,6 @@ android {
                     keyPassword = keystoreProperties["keyPassword"] as String
                 }
                 signingConfig = signingConfigs.getByName("release")
-            } else {
-                signingConfig = signingConfigs.getByName("debug")
             }
 
             // Enable code shrinking/obfuscation and resource shrinking for releases.

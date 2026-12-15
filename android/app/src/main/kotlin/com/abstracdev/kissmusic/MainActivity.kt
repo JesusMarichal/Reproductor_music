@@ -1,4 +1,4 @@
-package com.example.reproductor_music
+package com.abstracdev.kissmusic
 
 import android.content.ContentValues
 import android.media.MediaScannerConnection
