@@ -161,6 +161,11 @@ class _ReproductorHomeState extends State<ReproductorHome> {
               )
             : Text(_tab.title),
         actions: [
+          IconButton(
+            onPressed: _showOnlineUsers,
+            tooltip: 'Usuarios en línea',
+            icon: const Icon(Icons.person_rounded, color: Color(0xFF44F08E)),
+          ),
           Consumer<DownloadController>(
             builder: (context, downloads, _) => IconButton(
               onPressed: _openDownloads,
@@ -229,6 +234,24 @@ class _ReproductorHomeState extends State<ReproductorHome> {
     Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const DownloadsView()));
+  }
+
+  void _showOnlineUsers() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Usuarios en línea: 14'),
+        content: const Text(
+          'Aquí podrás conocer qué escuchan los usuarios. Próximamente...',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Entendido'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _openDiscovery() => setState(() {
