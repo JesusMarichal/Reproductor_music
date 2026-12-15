@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
@@ -22,6 +25,7 @@ import 'widgets/app_nav_bar.dart';
 import 'widgets/download_activity_icon.dart';
 import 'widgets/mini_player.dart';
 import 'widgets/profile_avatar.dart';
+import 'widgets/required_update_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -83,8 +87,10 @@ class KissMusicApp extends StatelessWidget {
           )..init(),
         ),
         ChangeNotifierProvider(
+          lazy: false,
           create: (ctx) =>
-              PlaylistController(homeController: ctx.read<HomeController>()),
+              PlaylistController(homeController: ctx.read<HomeController>())
+                ..init(),
         ),
         ChangeNotifierProvider(create: (_) => ProfileController()..load()),
       ],
@@ -93,6 +99,8 @@ class KissMusicApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: theme,
         routes: {'/discovery': (_) => const SpotifyDiscoveryView()},
+        builder: (context, child) =>
+            RequiredUpdateGate(child: child ?? const SizedBox.shrink()),
         home: SplashView(showIntro: !hasSeenIntro),
       ),
     );
@@ -143,8 +151,31 @@ class ReproductorHome extends StatefulWidget {
 
 class _ReproductorHomeState extends State<ReproductorHome> {
   AppTab _tab = AppTab.songs;
+  final PageController _pages = PageController();
   bool _discoverOnInternet = false;
   int _searchKey = 0;
+  final Random _random = Random();
+  late final ValueNotifier<int> _simulatedOnlineUsers = ValueNotifier(
+    _random.nextInt(20) + 1,
+  );
+  Timer? _onlineUsersTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _onlineUsersTimer = Timer.periodic(const Duration(minutes: 5), (_) {
+      final current = _simulatedOnlineUsers.value;
+      _simulatedOnlineUsers.value = ((current + _random.nextInt(19)) % 20) + 1;
+    });
+  }
+
+  @override
+  void dispose() {
+    _onlineUsersTimer?.cancel();
+    _simulatedOnlineUsers.dispose();
+    _pages.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -179,13 +210,16 @@ class _ReproductorHomeState extends State<ReproductorHome> {
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _tab.index,
+      body: PageView(
+        controller: _pages,
+        onPageChanged: (index) => setState(() => _tab = AppTab.values[index]),
         children: [
           HomeView(onDiscover: _openDiscovery),
           SearchView(
             key: ValueKey(_searchKey),
             initialOnCloud: _discoverOnInternet,
+            onSwipePastLibrary: () => _selectTab(AppTab.songs.index),
+            onSwipePastInternet: () => _selectTab(AppTab.playlists.index),
           ),
           const PlaylistsView(),
           const FavoritesView(),
@@ -205,7 +239,7 @@ class _ReproductorHomeState extends State<ReproductorHome> {
           ),
           AppNavBar(
             currentIndex: _tab.index,
-            onSelected: (i) => setState(() => _tab = AppTab.values[i]),
+            onSelected: _selectTab,
             items: [
               for (final tab in AppTab.values)
                 NavItem(
@@ -240,9 +274,13 @@ class _ReproductorHomeState extends State<ReproductorHome> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Usuarios en línea: 14'),
-        content: const Text(
-          'Aquí podrás conocer qué escuchan los usuarios. Próximamente...',
+        title: const Text('Usuarios en línea'),
+        content: ValueListenableBuilder<int>(
+          valueListenable: _simulatedOnlineUsers,
+          builder: (context, count, _) => Text(
+            '$count usuarios en Linea\n\n'
+            'Aquí podrás conocer qué escuchan los usuarios. Próximamente...',
+          ),
         ),
         actions: [
           TextButton(
@@ -254,9 +292,21 @@ class _ReproductorHomeState extends State<ReproductorHome> {
     );
   }
 
-  void _openDiscovery() => setState(() {
-    _discoverOnInternet = true;
-    _searchKey++;
-    _tab = AppTab.search;
-  });
+  void _selectTab(int index) {
+    if (index == _tab.index) return;
+    setState(() => _tab = AppTab.values[index]);
+    _pages.animateToPage(
+      index,
+      duration: AppDuration.medium,
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  void _openDiscovery() {
+    setState(() {
+      _discoverOnInternet = true;
+      _searchKey++;
+    });
+    _selectTab(AppTab.search.index);
+  }
 }

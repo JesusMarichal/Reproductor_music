@@ -9,7 +9,6 @@ import '../controllers/home_controller.dart';
 import '../controllers/playlist_controller.dart';
 import '../controllers/profile_controller.dart';
 import '../theme/app_theme.dart';
-import '../widgets/about_dialog.dart';
 import '../widgets/profile_avatar.dart';
 import 'settings_view.dart';
 
@@ -70,15 +69,6 @@ class ProfileView extends StatelessWidget {
           // Los ajustes van aquí mismo, sin otra pantalla que repita el
           // avatar y el nombre.
           const SettingsMenu(),
-          const SizedBox(height: AppSpacing.xl),
-          Center(
-            child: Text(
-              'Kiss Music  •  Versión $kAppVersion',
-              style: context.texts.bodyMedium?.copyWith(
-                color: colors.textTertiary,
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -377,15 +367,7 @@ class _StatItem extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: colors.primary.withValues(alpha: 0.16),
-            ),
-            child: Icon(stat.icon, size: 18, color: colors.primary),
-          ),
+          Icon(stat.icon, size: 24, color: colors.primary),
           const SizedBox(height: AppSpacing.sm),
           TweenAnimationBuilder<int>(
             tween: IntTween(begin: 0, end: stat.value),

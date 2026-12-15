@@ -106,7 +106,8 @@ class PreviewService extends ChangeNotifier {
       await _player.play();
     } catch (e) {
       debugPrint('PreviewService: no se pudo reproducir $url: $e');
-      _matches[track.videoId] = null;
+      // Un fallo de red o del reproductor no significa que falte la previa.
+      _matches.remove(track.videoId);
       if (_currentId == track.videoId) {
         _currentId = null;
         _loading = false;
@@ -142,13 +143,20 @@ class PreviewService extends ChangeNotifier {
       final found = await Future.wait([
         for (final store in stores) _searchItunes(query, store),
       ]);
-      url = found.firstWhere((u) => u != null, orElse: () => null);
+      url = found
+          .map((result) => result.url)
+          .firstWhere((candidate) => candidate != null, orElse: () => null);
+      // Si todas las consultas fallaron, permite volver a intentarlo.
+      if (url == null && !found.any((result) => result.succeeded)) return null;
     }
     _matches[track.videoId] = url;
     return url;
   }
 
-  Future<String?> _searchItunes(_PreviewQuery query, String country) async {
+  Future<({String? url, bool succeeded})> _searchItunes(
+    _PreviewQuery query,
+    String country,
+  ) async {
     try {
       final res = await http
           .get(
@@ -160,7 +168,7 @@ class PreviewService extends ChangeNotifier {
             }),
           )
           .timeout(const Duration(seconds: 8));
-      if (res.statusCode != 200) return null;
+      if (res.statusCode != 200) return (url: null, succeeded: false);
       final results =
           (json.decode(res.body)['results'] as List<dynamic>? ?? const []);
 
@@ -178,10 +186,10 @@ class PreviewService extends ChangeNotifier {
           best = preview;
         }
       }
-      return best;
+      return (url: best, succeeded: true);
     } catch (e) {
       debugPrint('PreviewService: búsqueda en iTunes fallida: $e');
-      return null;
+      return (url: null, succeeded: false);
     }
   }
 

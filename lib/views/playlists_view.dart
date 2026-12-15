@@ -22,18 +22,14 @@ class PlaylistsView extends StatefulWidget {
   State<PlaylistsView> createState() => _PlaylistsViewState();
 }
 
-class _PlaylistsViewState extends State<PlaylistsView> {
+class _PlaylistsViewState extends State<PlaylistsView>
+    with AutomaticKeepAliveClientMixin {
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      context.read<PlaylistController>().init();
-    });
-  }
+  bool get wantKeepAlive => true;
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final controller = context.watch<PlaylistController>();
 
     if (controller.loading) {
@@ -106,8 +102,9 @@ class _CreateRow extends StatelessWidget {
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
                         'Mantén pulsado para una lista mixta',
-                        style: context.texts.bodySmall
-                            ?.copyWith(color: colors.textTertiary),
+                        style: context.texts.bodySmall?.copyWith(
+                          color: colors.textTertiary,
+                        ),
                       ),
                     ],
                   ),
@@ -172,16 +169,14 @@ class _PlaylistRow extends StatelessWidget {
                         ].join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: context.texts.bodySmall
-                            ?.copyWith(color: colors.textTertiary),
+                        style: context.texts.bodySmall?.copyWith(
+                          color: colors.textTertiary,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: colors.textTertiary,
-                ),
+                Icon(Icons.chevron_right_rounded, color: colors.textTertiary),
               ],
             ),
           ),

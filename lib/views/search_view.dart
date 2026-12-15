@@ -33,9 +33,18 @@ import 'home_view.dart' show formatDuration;
 /// Es una pestaña del contenedor principal: no define barra superior propia
 /// ni cierra la pantalla al reproducir.
 class SearchView extends StatefulWidget {
-  const SearchView({super.key, this.initialOnCloud = false});
+  const SearchView({
+    super.key,
+    this.initialOnCloud = false,
+    this.internetSearchEnabled = false,
+    this.onSwipePastLibrary,
+    this.onSwipePastInternet,
+  });
 
   final bool initialOnCloud;
+  final bool internetSearchEnabled;
+  final VoidCallback? onSwipePastLibrary;
+  final VoidCallback? onSwipePastInternet;
 
   @override
   State<SearchView> createState() => _SearchViewState();
@@ -44,7 +53,7 @@ class SearchView extends StatefulWidget {
 const int _minCloudQuery = 3;
 
 class _SearchViewState extends State<SearchView>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   final TextEditingController _queryController = TextEditingController();
   late final TabController _tabs = TabController(
     length: 2,
@@ -62,8 +71,13 @@ class _SearchViewState extends State<SearchView>
   List<YouTubeTrack>? _ytResults;
   YouTubeException? _ytError;
   bool _ytLoading = false;
+  Offset? _swipeStart;
+  int? _swipeStartTab;
 
   bool get _onCloud => _tabs.index == 1;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void dispose() {
@@ -78,7 +92,10 @@ class _SearchViewState extends State<SearchView>
     // con reaccionar una vez.
     if (_tabs.indexIsChanging) return;
     setState(() {});
-    if (_onCloud) _searchCloud(auto: true);
+    if (_onCloud && !widget.internetSearchEnabled) {
+      FocusScope.of(context).unfocus();
+    }
+    if (_onCloud && widget.internetSearchEnabled) _searchCloud(auto: true);
   }
 
   List<Song> _filter(List<Song> songs) {
@@ -106,7 +123,7 @@ class _SearchViewState extends State<SearchView>
       _ytError = null;
     });
     _debounce?.cancel();
-    if (_onCloud) {
+    if (_onCloud && widget.internetSearchEnabled) {
       _debounce = Timer(
         const Duration(seconds: 1),
         () => _searchCloud(auto: true),
@@ -121,8 +138,8 @@ class _SearchViewState extends State<SearchView>
     final query = _query.trim();
     if (query.isEmpty) return;
     if (auto && query.length < _minCloudQuery) return;
-    // Ya buscada (con resultados o con un error que no se arregla solo).
-    if (_ytQuery == query && (_ytResults != null || _ytLoading || auto)) return;
+    // Conserva los resultados, pero permite reintentar después de un error.
+    if (_ytQuery == query && (_ytResults != null || _ytLoading)) return;
 
     setState(() {
       _ytLoading = true;
@@ -136,6 +153,14 @@ class _SearchViewState extends State<SearchView>
     } on YouTubeException catch (e) {
       if (!mounted || _ytQuery != query) return;
       setState(() => _ytError = e);
+    } catch (e) {
+      debugPrint('SearchView: búsqueda fallida: $e');
+      if (!mounted || _ytQuery != query) return;
+      setState(
+        () => _ytError = const YouTubeException(
+          'No se pudo completar la búsqueda. Inténtalo de nuevo.',
+        ),
+      );
     } finally {
       if (mounted && _ytQuery == query) {
         setState(() => _ytLoading = false);
@@ -172,6 +197,7 @@ class _SearchViewState extends State<SearchView>
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final home = context.watch<HomeController>();
 
     if (home.isLoading) {
@@ -189,9 +215,14 @@ class _SearchViewState extends State<SearchView>
           ),
           child: TextField(
             controller: _queryController,
+            enabled: !_onCloud || widget.internetSearchEnabled,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: _onCloud ? 'Buscar en Internet' : 'Buscar canciones',
+              hintText: _onCloud && !widget.internetSearchEnabled
+                  ? 'Disponible próximamente...'
+                  : _onCloud
+                  ? 'Buscar en Internet'
+                  : 'Buscar canciones',
               prefixIcon: const Icon(Icons.search_rounded),
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -218,7 +249,8 @@ class _SearchViewState extends State<SearchView>
             ),
             onChanged: _onQueryChanged,
             onSubmitted: (_) {
-              if (_onCloud) _searchCloud();
+              FocusScope.of(context).unfocus();
+              if (_onCloud && widget.internetSearchEnabled) _searchCloud();
             },
           ),
         ),
@@ -232,9 +264,36 @@ class _SearchViewState extends State<SearchView>
           child: _SourceTabs(controller: _tabs),
         ),
         Expanded(
-          child: TabBarView(
-            controller: _tabs,
-            children: [_libraryTab(home), _cloudTab()],
+          child: Listener(
+            onPointerDown: (event) {
+              _swipeStart = event.position;
+              _swipeStartTab = _tabs.index;
+            },
+            onPointerUp: (event) {
+              final start = _swipeStart;
+              final startTab = _swipeStartTab;
+              _swipeStart = null;
+              _swipeStartTab = null;
+              if (start == null || startTab == null) return;
+              final delta = event.position - start;
+              if (delta.dx.abs() < 90 ||
+                  delta.dx.abs() < delta.dy.abs() * 1.3) {
+                return;
+              }
+              if (startTab == 0 && delta.dx > 0) {
+                widget.onSwipePastLibrary?.call();
+              } else if (startTab == 1 && delta.dx < 0) {
+                widget.onSwipePastInternet?.call();
+              }
+            },
+            onPointerCancel: (_) {
+              _swipeStart = null;
+              _swipeStartTab = null;
+            },
+            child: TabBarView(
+              controller: _tabs,
+              children: [_libraryTab(home), _cloudTab()],
+            ),
           ),
         ),
       ],
@@ -360,6 +419,13 @@ class _SearchViewState extends State<SearchView>
   }
 
   Widget _cloudTab() {
+    if (!widget.internetSearchEnabled) {
+      return const _SearchHint(
+        icon: Icons.cloud_outlined,
+        title: 'Disponible próximamente...',
+        message: 'La búsqueda en Internet estará disponible pronto.',
+      );
+    }
     if (_query.trim().isEmpty) {
       return const _SearchHint(
         icon: Icons.cloud_outlined,
@@ -1000,17 +1066,44 @@ class _SourceTabs extends StatelessWidget {
     final colors = context.colors;
     return TabBar(
       controller: controller,
-      indicatorSize: TabBarIndicatorSize.label,
-      indicatorColor: colors.primary,
-      indicatorWeight: 2,
-      dividerColor: colors.border,
-      labelColor: colors.textPrimary,
+      indicator: _DotTabIndicator(color: colors.primary),
+      dividerColor: Colors.transparent,
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      splashFactory: NoSplash.splashFactory,
+      labelColor: colors.primary,
       unselectedLabelColor: colors.textTertiary,
       labelStyle: context.texts.labelLarge,
       tabs: const [
         Tab(text: 'Biblioteca'),
         Tab(text: 'Internet'),
       ],
+    );
+  }
+}
+
+class _DotTabIndicator extends Decoration {
+  const _DotTabIndicator({required this.color});
+
+  final Color color;
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _DotTabPainter(color);
+}
+
+class _DotTabPainter extends BoxPainter {
+  _DotTabPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final size = configuration.size;
+    if (size == null) return;
+    canvas.drawCircle(
+      offset + Offset(size.width / 2, size.height - 5),
+      3,
+      Paint()..color = color,
     );
   }
 }

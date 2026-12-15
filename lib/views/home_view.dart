@@ -28,8 +28,11 @@ class HomeView extends StatefulWidget {
   State<HomeView> createState() => HomeViewState();
 }
 
-class HomeViewState extends State<HomeView> {
+class HomeViewState extends State<HomeView> with AutomaticKeepAliveClientMixin {
   final _scrollController = ScrollController();
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -48,6 +51,7 @@ class HomeViewState extends State<HomeView> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final controller = context.watch<HomeController>();
 
     if (controller.isLoading) {
@@ -70,10 +74,9 @@ class HomeViewState extends State<HomeView> {
       return AppEmptyState(
         icon: Icons.library_music_outlined,
         title: 'Todavía no tienes canciones',
-        message:
-            'Descubre canciones en Internet o añade música a tu dispositivo.',
-        actionLabel: 'Descubrir Canciones',
-        onAction: widget.onDiscover,
+        message: 'Añade música a tu dispositivo para verla en tu biblioteca.',
+        actionLabel: 'Actualizar biblioteca',
+        onAction: controller.loadSongs,
       );
     }
 
