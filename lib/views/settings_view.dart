@@ -6,6 +6,7 @@ import '../controllers/home_controller.dart';
 import '../controllers/theme_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/about_dialog.dart';
+import 'privacy_policy_view.dart';
 
 /// Opciones de la app en una lista plana con icono, al estilo de la pantalla
 /// "Cuenta" de YouTube Music.
@@ -46,6 +47,13 @@ class SettingsMenu extends StatelessWidget {
           icon: Icons.shield_outlined,
           label: 'Permisos y notificaciones',
           onTap: openAppSettings,
+        ),
+        _MenuItem(
+          icon: Icons.privacy_tip_outlined,
+          label: 'Política de privacidad',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyView()),
+          ),
         ),
         _MenuItem(
           icon: Icons.help_outline_rounded,

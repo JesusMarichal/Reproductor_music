@@ -234,7 +234,15 @@ class _ProfileHeader extends StatelessWidget {
     if (action == null) return;
 
     if (action == 'remove') {
+      final previous = profile.avatarFile;
       await profile.setAvatarPath(null);
+      if (previous != null) {
+        try {
+          await previous.delete();
+        } catch (e) {
+          debugPrint('No se pudo borrar la foto de perfil: $e');
+        }
+      }
       return;
     }
 
