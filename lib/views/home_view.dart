@@ -389,11 +389,52 @@ class _SongTile extends StatelessWidget {
                 _showRenameDialog(context);
               },
             ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline_rounded),
+              title: const Text('Eliminar canción'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _confirmDelete(context);
+              },
+            ),
             const SizedBox(height: AppSpacing.sm),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Eliminar canción'),
+        content: Text('¿Eliminar "${song.title}" del dispositivo?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      final deleted = await controller.deleteSong(song);
+      if (!context.mounted || deleted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se eliminó la canción.')),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo eliminar la canción.')),
+      );
+    }
   }
 
   void _showRenameDialog(BuildContext context) {

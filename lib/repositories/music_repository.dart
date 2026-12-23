@@ -1,8 +1,13 @@
+import 'package:flutter/services.dart';
 import 'package:on_audio_query/on_audio_query.dart';
 import '../models/song.dart';
 
 class MusicRepository {
   final OnAudioQuery _audioQuery = OnAudioQuery();
+  static const _mediaStore = MethodChannel('kissmusic/media_store');
+
+  Future<bool> deleteSong(String id) async =>
+      await _mediaStore.invokeMethod<bool>('deleteAudio', {'id': id}) ?? false;
 
   /// Comprueba y solicita permisos necesarios para acceder al almacen de audio.
   /// Devuelve verdadero si el permiso está concedido.

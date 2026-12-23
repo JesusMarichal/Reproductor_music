@@ -490,6 +490,23 @@ class _MyAudioHandler extends a.BaseAudioHandler
     }
   }
 
+  Future<void> removeSongFromQueue(String? uri) async {
+    if (uri == null) return;
+    final items = [...queue.value];
+    final index = items.indexWhere((item) => item.id == uri);
+    if (index == -1) return;
+    try {
+      await _player.removeAudioSourceAt(index);
+      items.removeAt(index);
+      queue.add(items);
+      _lastQueueSignature = null;
+      _songIdByUri.remove(uri);
+      _remoteArtByUri.remove(uri);
+    } catch (error) {
+      debugPrint('No se pudo quitar la canción de la cola: $error');
+    }
+  }
+
   Future<void> playUri(String uri) async {
     try {
       final item = a.MediaItem(
@@ -551,6 +568,8 @@ class AudioService {
       _internalHandler.setQueueFromUris(uris);
   Future<void> setQueueFromSongs(List<Song> songs) =>
       _internalHandler.setQueueFromSongs(songs);
+  Future<void> removeSongFromQueue(String? uri) =>
+      _internalHandler.removeSongFromQueue(uri);
   Future<void> playIndex(int index) => _internalHandler.playIndex(index);
   Future<void> moveQueueItem(int from, int to) =>
       _internalHandler.moveQueueItem(from, to);

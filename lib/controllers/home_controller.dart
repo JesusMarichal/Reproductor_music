@@ -315,6 +315,29 @@ class HomeController extends BaseController {
     }
   }
 
+  Future<bool> deleteSong(Song song) async {
+    final deleted = await _repo.deleteSong(song.id);
+    if (!deleted) return false;
+    if (currentSong?.id == song.id) {
+      await audioService.stop();
+      currentSong = null;
+      currentIndex = -1;
+    }
+    await audioService.removeSongFromQueue(song.uri);
+    songs.removeWhere((s) => s.id == song.id);
+    if (currentSong != null) {
+      currentIndex = songs.indexWhere((s) => s.id == currentSong!.id);
+    }
+    _renamedSongs.remove(song.id);
+    await _saveRenamedSongs();
+    if (favorites.remove(song.id)) {
+      await _favRepo.saveFavorites(favorites);
+      audioService.updateFavorites(favorites);
+    }
+    notifyListeners();
+    return true;
+  }
+
   /// Configura la cola a partir de un subconjunto de canciones (playlist normal o mixta)
   /// y reproduce desde el índice dado. Permite marcar si la fuente es una playlist mixta.
   Future<void> playSubset(
