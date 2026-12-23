@@ -295,11 +295,7 @@ class _ReproductorHomeState extends State<ReproductorHome> {
   void _selectTab(int index) {
     if (index == _tab.index) return;
     setState(() => _tab = AppTab.values[index]);
-    _pages.animateToPage(
-      index,
-      duration: AppDuration.medium,
-      curve: Curves.easeInOutCubic,
-    );
+    _pages.jumpToPage(index);
   }
 
   void _openDiscovery() {

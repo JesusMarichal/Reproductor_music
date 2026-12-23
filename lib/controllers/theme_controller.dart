@@ -22,6 +22,7 @@ class ThemeController extends ChangeNotifier {
     'indigo',
     'ocean',
     'violet',
+    'pink',
     'forest',
   ];
 

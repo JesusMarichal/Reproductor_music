@@ -119,6 +119,15 @@ abstract final class AppPalettes {
     background: Color(0xFF0E0E11),
   );
 
+  static const AppPalette pink = AppPalette(
+    key: 'pink',
+    name: 'Rosado',
+    brightness: Brightness.dark,
+    primary: Color(0xFFFF5C9A),
+    accent: Color(0xFFFF9FC3),
+    background: Color(0xFF0E0E11),
+  );
+
   static const AppPalette forest = AppPalette(
     key: 'forest',
     name: 'Bosque',
@@ -171,6 +180,7 @@ abstract final class AppPalettes {
     indigo,
     ocean,
     violet,
+    pink,
     forest,
     daylight,
     paper,
