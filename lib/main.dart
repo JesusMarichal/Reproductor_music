@@ -218,6 +218,7 @@ class _ReproductorHomeState extends State<ReproductorHome> {
           SearchView(
             key: ValueKey(_searchKey),
             initialOnCloud: _discoverOnInternet,
+            internetSearchEnabled: true,
             onSwipePastLibrary: () => _selectTab(AppTab.songs.index),
             onSwipePastInternet: () => _selectTab(AppTab.playlists.index),
           ),

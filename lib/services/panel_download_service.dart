@@ -21,7 +21,7 @@ class PanelDownloadService {
   final String baseUrl;
   final http.Client _client = http.Client();
 
-  Uri _uri(String path) => Uri.parse('$baseUrl/api$path');
+  Uri _uri(String path) => Uri.parse('$baseUrl/api/app$path');
 
   Future<Map<String, dynamic>> start(YouTubeTrack track) async {
     final payload = {

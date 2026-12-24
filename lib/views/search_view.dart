@@ -15,7 +15,6 @@ import '../theme/app_theme.dart';
 import '../widgets/music_loader.dart';
 import '../widgets/download_activity_icon.dart';
 import '../widgets/song_artwork.dart';
-import '../widgets/youtube_key_dialog.dart';
 import 'home_view.dart' show formatDuration;
 
 /// Búsqueda con dos pestañas deslizables y un buscador común:
@@ -117,7 +116,10 @@ class _SearchViewState extends State<SearchView>
     setState(() {
       _query = value;
       // Si esa búsqueda ya se hizo, se enseña sin gastar cuota.
-      final cached = YouTubeService.instance.cached(value);
+      final cached = YouTubeService.instance.cached(
+        value,
+        baseUrl: context.read<DownloadController>().baseUrl,
+      );
       _ytQuery = cached == null ? null : value.trim();
       _ytResults = cached;
       _ytError = null;
@@ -147,7 +149,10 @@ class _SearchViewState extends State<SearchView>
       _ytQuery = query;
     });
     try {
-      final results = await YouTubeService.instance.search(query);
+      final results = await YouTubeService.instance.search(
+        query,
+        baseUrl: context.read<DownloadController>().baseUrl,
+      );
       if (!mounted || _ytQuery != query) return;
       setState(() => _ytResults = results);
     } on YouTubeException catch (e) {
@@ -165,14 +170,6 @@ class _SearchViewState extends State<SearchView>
       if (mounted && _ytQuery == query) {
         setState(() => _ytLoading = false);
       }
-    }
-  }
-
-  Future<void> _configureYouTube() async {
-    final changed = await showYouTubeKeyDialog(context);
-    if (changed && mounted && _query.trim().isNotEmpty) {
-      setState(() => _ytQuery = null);
-      _searchCloud();
     }
   }
 
@@ -219,7 +216,7 @@ class _SearchViewState extends State<SearchView>
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: _onCloud && !widget.internetSearchEnabled
-                  ? 'Disponible próximamente...'
+                  ? 'Buscar en Internet'
                   : _onCloud
                   ? 'Buscar en Internet'
                   : 'Buscar canciones',
@@ -422,8 +419,8 @@ class _SearchViewState extends State<SearchView>
     if (!widget.internetSearchEnabled) {
       return const _SearchHint(
         icon: Icons.cloud_outlined,
-        title: 'Disponible próximamente...',
-        message: 'La búsqueda en Internet estará disponible pronto.',
+        title: 'Buscar en Internet',
+        message: 'Escribe una canción o artista para buscar.',
       );
     }
     if (_query.trim().isEmpty) {
@@ -470,9 +467,9 @@ class _SearchViewState extends State<SearchView>
             icon: error.needsKey
                 ? Icons.key_rounded
                 : Icons.error_outline_rounded,
-            text: error.message,
-            action: error.needsKey ? 'Configurar' : 'Reintentar',
-            onAction: error.needsKey ? _configureYouTube : _searchCloud,
+            text: 'Uups a Ocurrido un error',
+            action: 'Reintentar',
+            onAction: _searchCloud,
           ),
         ),
       ];
@@ -859,11 +856,15 @@ class _YouTubeTile extends StatelessWidget {
                             content: Text('Canción añadida a Descargas'),
                           ),
                         );
-                      } catch (e) {
+                      } catch (_) {
                         if (!context.mounted) return;
                         ScaffoldMessenger.of(
                           context,
-                        ).showSnackBar(SnackBar(content: Text(e.toString())));
+                        ).showSnackBar(
+                          const SnackBar(
+                            content: Text('Uups a Ocurrido un error'),
+                          ),
+                        );
                       }
                     },
               icon: Icon(

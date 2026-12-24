@@ -39,7 +39,6 @@ class DownloadsView extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.lg),
                 child: _ConnectionNotice(
-                  message: controller.connectionError!,
                   onSettings: () => _showPanelSettings(context, controller),
                 ),
               ),
@@ -90,7 +89,7 @@ class DownloadsView extends StatelessWidget {
           children: [
             const Text(
               'Usa la dirección del equipo donde corre KissMusic. '
-              'En el emulador: http://10.0.2.2:3001',
+              'Usa la dirección HTTPS de tu panel: https://kiss.77-113-73-21.sslip.io',
             ),
             const SizedBox(height: AppSpacing.lg),
             TextField(
@@ -119,15 +118,16 @@ class DownloadsView extends StatelessWidget {
     if (entered == null) return;
     try {
       await controller.setBaseUrl(entered);
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Uups a Ocurrido un error')),
+      );
     }
   }
 }
 
 class _ConnectionNotice extends StatelessWidget {
-  const _ConnectionNotice({required this.message, required this.onSettings});
-  final String message;
+  const _ConnectionNotice({required this.onSettings});
   final VoidCallback onSettings;
 
   @override
@@ -137,7 +137,9 @@ class _ConnectionNotice extends StatelessWidget {
       children: [
         Icon(Icons.wifi_off_rounded, color: context.colors.textSecondary),
         const SizedBox(width: AppSpacing.md),
-        Expanded(child: Text(message, style: context.texts.bodySmall)),
+        Expanded(
+          child: Text('Uups a Ocurrido un error', style: context.texts.bodySmall),
+        ),
         TextButton(onPressed: onSettings, child: const Text('Configurar')),
       ],
     ),
@@ -229,11 +231,13 @@ class _DownloadTile extends StatelessWidget {
               onPressed: () async {
                 try {
                   await controller.retry(job.id);
-                } catch (e) {
+                } catch (_) {
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(
                     context,
-                  ).showSnackBar(SnackBar(content: Text(e.toString())));
+                  ).showSnackBar(
+                    const SnackBar(content: Text('Uups a Ocurrido un error')),
+                  );
                 }
               },
             ),
@@ -251,7 +255,7 @@ class _DownloadTile extends StatelessWidget {
 
   String _statusText(DownloadJob job) {
     if (job.isSaved) return 'Descargada';
-    if (job.localError != null) return job.localError!;
+    if (job.localError != null) return 'Uups a Ocurrido un error';
     if (job.transferPercent != null) {
       return 'Finalizando descarga · ${(job.transferPercent! * 100).round()} %';
     }
@@ -263,7 +267,7 @@ class _DownloadTile extends StatelessWidget {
       'completed' => 'Finalizando descarga',
       'error' ||
       'cancelled' ||
-      'interrupted' => job.error ?? 'No se completó la descarga',
+      'interrupted' => 'Uups a Ocurrido un error',
       _ => job.status,
     };
   }

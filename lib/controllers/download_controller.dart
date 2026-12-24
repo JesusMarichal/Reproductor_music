@@ -15,7 +15,7 @@ class DownloadController extends ChangeNotifier {
   static const _urlKey = 'kiss_panel_url_v1';
   static const _defaultUrl = String.fromEnvironment(
     'KISS_PANEL_URL',
-    defaultValue: 'http://10.0.2.2:3001',
+    defaultValue: 'https://kiss.77-113-73-21.sslip.io',
   );
 
   final Future<void> Function() onSaved;
@@ -54,7 +54,10 @@ class DownloadController extends ChangeNotifier {
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
-    _baseUrl = prefs.getString(_urlKey) ?? _defaultUrl;
+    final savedUrl = prefs.getString(_urlKey);
+    _baseUrl = savedUrl == null || savedUrl == 'http://10.0.2.2:3001'
+        ? _defaultUrl
+        : Uri.parse(savedUrl).replace(userInfo: '').toString();
     _service = PanelDownloadService(_baseUrl);
     final saved = prefs.getString(_jobsKey);
     if (saved != null) {
