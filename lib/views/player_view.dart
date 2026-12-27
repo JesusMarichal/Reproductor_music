@@ -10,6 +10,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:provider/provider.dart';
 
 import '../controllers/home_controller.dart';
+import '../controllers/lyrics_controller.dart';
 import '../controllers/playlist_controller.dart';
 import '../controllers/theme_controller.dart';
 import '../models/player_style.dart';
@@ -23,6 +24,7 @@ import '../widgets/song_artwork.dart' show SongArtwork, artworkFlightShuttle;
 import 'player_styles/player_selector_overlay.dart';
 import 'player_styles/player_style_renderer.dart';
 import 'player_styles/style_common.dart';
+import 'lyrics_view.dart';
 
 /// Reproductor a pantalla completa, al estilo de YouTube Music: fondo teñido
 /// con el color de la carátula, controles en blanco y la cola en una hoja
@@ -150,6 +152,12 @@ class _PlayerViewState extends State<PlayerView> {
     setState(() => _selectorOpen = true);
   }
 
+  void _openLyrics(BuildContext context) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => LyricsView(tint: _tint)));
+  }
+
   /// La imagen difuminada de la cola no se ve al entrar. Decodificarla
   /// durante el Hero compite con los cuadros de la transición.
   void _decodeBleedAfterEntry(String key, Uint8List? bytes) {
@@ -261,6 +269,13 @@ class _PlayerViewState extends State<PlayerView> {
       );
     }
 
+    final lyrics = context.read<LyricsController>();
+    if (playerStyle == PlayerStyle.lyrics && lyrics.song?.id != song.id) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) lyrics.load(song);
+      });
+    }
+
     final key = ArtworkCache.keyOf(song);
     if (_artworkSongId != key) {
       final cached = ArtworkCache.instance.peek(song);
@@ -295,6 +310,7 @@ class _PlayerViewState extends State<PlayerView> {
         onOpenStyleSelector: _openStyleSelector,
       ),
       onOpenStyleSelector: _openStyleSelector,
+      onOpenLyrics: () => _openLyrics(context),
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -1069,6 +1085,16 @@ class _TopBar extends StatelessWidget {
             color: Colors.white,
             icon: const Icon(Icons.playlist_add_rounded, size: 26),
             onPressed: () => showAddToPlaylistSheet(context),
+          ),
+          IconButton(
+            tooltip: 'Ver letra',
+            color: Colors.white,
+            icon: const Icon(Icons.lyrics_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const LyricsView(tint: Color(0xFF292434)),
+              ),
+            ),
           ),
           IconButton(
             tooltip: 'Más opciones',
@@ -1904,6 +1930,18 @@ void _showMoreSheet(
                 onOpenStyleSelector();
               },
             ),
+          ListTile(
+            leading: const Icon(Icons.lyrics_outlined),
+            title: const Text('Ver letra'),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const LyricsView(tint: Color(0xFF292434)),
+                ),
+              );
+            },
+          ),
           ListTile(
             leading: Icon(
               isFavorite

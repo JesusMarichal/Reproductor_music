@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'controllers/home_controller.dart';
 import 'controllers/download_controller.dart';
+import 'controllers/lyrics_controller.dart';
 import 'controllers/playlist_controller.dart';
 import 'controllers/profile_controller.dart';
 import 'controllers/theme_controller.dart';
@@ -23,6 +24,7 @@ import 'views/splash_view.dart';
 import 'views/spotify_discovery_view.dart';
 import 'widgets/app_nav_bar.dart';
 import 'widgets/download_activity_icon.dart';
+import 'widgets/mochy_motion.dart';
 import 'widgets/mini_player.dart';
 import 'widgets/profile_avatar.dart';
 import 'widgets/required_update_gate.dart';
@@ -98,6 +100,7 @@ class KissMusicApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => HomeController()),
+        ChangeNotifierProvider(create: (_) => LyricsController()),
         ChangeNotifierProvider(
           lazy: false,
           create: (ctx) => DownloadController(
@@ -170,7 +173,7 @@ class ReproductorHome extends StatefulWidget {
 class _ReproductorHomeState extends State<ReproductorHome> {
   AppTab _tab = AppTab.songs;
   final PageController _pages = PageController();
-  bool _discoverOnInternet = false;
+  bool _discoverOnInternet = true;
   int _searchKey = 0;
   final Random _random = Random();
   late final ValueNotifier<int> _simulatedOnlineUsers = ValueNotifier(
@@ -198,47 +201,49 @@ class _ReproductorHomeState extends State<ReproductorHome> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: _tab == AppTab.songs
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Image.asset('assets/kiss_lips.png', width: 34, height: 28),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(_tab.title),
-                ],
-              )
-            : Text(_tab.title),
-        actions: [
-          IconButton(
-            onPressed: _showOnlineUsers,
-            tooltip: 'Usuarios en línea',
-            icon: const Icon(Icons.person_rounded, color: Color(0xFF44F08E)),
-          ),
-          Consumer<DownloadController>(
-            builder: (context, downloads, _) => IconButton(
-              onPressed: _openDownloads,
-              icon: downloads.hasActiveDownloads
-                  ? DownloadActivityIcon(color: context.colors.primary)
-                  : const Icon(Icons.download_rounded),
-              tooltip: downloads.hasActiveDownloads
-                  ? 'Descargando música'
-                  : 'Descargas',
+      appBar: _tab == AppTab.songs || _tab == AppTab.search
+          ? null
+          : AppBar(
+              title: Text(_tab.title),
+              actions: [
+                IconButton(
+                  onPressed: _showOnlineUsers,
+                  tooltip: 'Usuarios en línea',
+                  icon: const Icon(
+                    Icons.person_rounded,
+                    color: Color(0xFF44F08E),
+                  ),
+                ),
+                Consumer<DownloadController>(
+                  builder: (context, downloads, _) => IconButton(
+                    onPressed: _openDownloads,
+                    icon: downloads.hasActiveDownloads
+                        ? DownloadActivityIcon(color: context.colors.primary)
+                        : const Icon(Icons.download_rounded),
+                    tooltip: downloads.hasActiveDownloads
+                        ? 'Descargando música'
+                        : 'Descargas',
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
       body: PageView(
         controller: _pages,
         onPageChanged: (index) => setState(() => _tab = AppTab.values[index]),
         children: [
-          HomeView(onDiscover: _openDiscovery),
+          HomeView(
+            onDiscover: _openDiscovery,
+            onProfile: _openProfile,
+            onDownloads: _openDownloads,
+          ),
           SearchView(
             key: ValueKey(_searchKey),
             initialOnCloud: _discoverOnInternet,
             internetSearchEnabled: true,
             onSwipePastLibrary: () => _selectTab(AppTab.songs.index),
             onSwipePastInternet: () => _selectTab(AppTab.playlists.index),
+            onProfile: _openProfile,
+            onDownloads: _openDownloads,
           ),
           const PlaylistsView(),
           const FavoritesView(),
@@ -314,7 +319,11 @@ class _ReproductorHomeState extends State<ReproductorHome> {
   void _selectTab(int index) {
     if (index == _tab.index) return;
     setState(() => _tab = AppTab.values[index]);
-    _pages.jumpToPage(index);
+    _pages.animateToPage(
+      index,
+      duration: MochyMotion.page,
+      curve: MochyMotion.settle,
+    );
   }
 
   void _openDiscovery() {

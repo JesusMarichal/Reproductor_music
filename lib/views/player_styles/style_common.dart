@@ -23,6 +23,7 @@ class PlayerStyleCallbacks {
     required this.onAddToPlaylist,
     required this.onOpenMoreSheet,
     required this.onOpenStyleSelector,
+    this.onOpenLyrics,
     this.preview = false,
   });
 
@@ -32,6 +33,7 @@ class PlayerStyleCallbacks {
   final VoidCallback onAddToPlaylist;
   final VoidCallback onOpenMoreSheet;
   final VoidCallback onOpenStyleSelector;
+  final VoidCallback? onOpenLyrics;
   final bool preview;
 }
 
@@ -319,7 +321,9 @@ class _MochyBackdropState extends State<MochyBackdrop>
     return AnimatedSwitcher(
       duration: AppDuration.slow,
       child: KeyedSubtree(
-        key: ValueKey('${widget.colors.dominantTint.toARGB32()}_${widget.style}'),
+        key: ValueKey(
+          '${widget.colors.dominantTint.toARGB32()}_${widget.style}',
+        ),
         child: child,
       ),
     );
@@ -365,10 +369,7 @@ class _AmbientPoolsPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           stops: const [0.45, 1.0],
-          colors: [
-            Colors.transparent,
-            Colors.black.withValues(alpha: 0.42),
-          ],
+          colors: [Colors.transparent, Colors.black.withValues(alpha: 0.42)],
         ).createShader(rect),
     );
   }
@@ -450,11 +451,7 @@ class TurntablePills extends StatelessWidget {
     ];
 
     if (horizontal) {
-      return Wrap(
-        spacing: pillGap,
-        runSpacing: pillGap,
-        children: pills,
-      );
+      return Wrap(spacing: pillGap, runSpacing: pillGap, children: pills);
     }
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -608,7 +605,11 @@ class _StyleCircleButton extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: SizedBox(width: size, height: size, child: Center(child: child)),
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Center(child: child),
+        ),
       ),
     );
   }
@@ -642,7 +643,9 @@ class StyleMenuButton extends StatelessWidget {
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: callbacks.preview ? null : () => openSheet(context, callbacks, showRotate: showRotate),
+        onTap: callbacks.preview
+            ? null
+            : () => openSheet(context, callbacks, showRotate: showRotate),
         child: SizedBox(
           width: size,
           height: size,

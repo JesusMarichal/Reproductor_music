@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'mochy_motion.dart';
 
 /// Un destino de la barra de navegación.
 class NavItem {
@@ -201,27 +202,32 @@ class _NavButton extends StatelessWidget {
           highlightColor: onBrand.withValues(alpha: 0.06),
           child: SizedBox(
             height: AppNavBar.barHeight,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  selected ? item.selectedIcon : item.icon,
-                  size: 25,
-                  // Todos los iconos van en el color de contraste de la marca;
-                  // el activo se distingue por opacidad plena y el punto.
-                  color: selected ? context.colors.primary : onBrand,
+            child: Center(
+              child: AnimatedContainer(
+                duration: MochyMotion.morph,
+                curve: MochyMotion.settle,
+                width: selected ? 70 : 48,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? context.colors.primary.withValues(alpha: 0.17)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(26),
                 ),
-                const SizedBox(height: AppSpacing.xs + 1),
-                AnimatedContainer(
-                  duration: AppDuration.fast,
-                  width: selected ? 5 : 0,
-                  height: selected ? 5 : 0,
-                  decoration: BoxDecoration(
-                    color: context.colors.primary,
-                    shape: BoxShape.circle,
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: MochyMotion.tap,
+                    transitionBuilder: (child, animation) =>
+                        ScaleTransition(scale: animation, child: child),
+                    child: Icon(
+                      selected ? item.selectedIcon : item.icon,
+                      key: ValueKey(selected),
+                      size: 26,
+                      color: selected ? context.colors.primary : onBrand,
+                    ),
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),

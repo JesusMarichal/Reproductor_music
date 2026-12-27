@@ -60,6 +60,7 @@ class MusicRepository {
             id: s.id.toString(),
             title: s.title,
             uri: s.uri,
+            filePath: s.data,
             artist: _clean(s.artist),
             duration: s.duration,
             album: _clean(s.album) ?? '',

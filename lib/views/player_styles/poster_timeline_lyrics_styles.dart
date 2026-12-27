@@ -10,6 +10,7 @@ import '../../controllers/theme_controller.dart';
 import '../../models/player_style.dart';
 import '../../models/song.dart';
 import '../../widgets/mixing_note.dart';
+import '../lyrics_view.dart';
 import 'style_common.dart';
 
 /// Tema "Poster" (`POSTER`) copiado de Mochy Music:
@@ -257,8 +258,8 @@ class _CircleCoverClipper extends CustomClipper<Path> {
   final double radius;
 
   @override
-  Path getClip(Size size) => Path()
-    ..addOval(Rect.fromCircle(center: center, radius: radius));
+  Path getClip(Size size) =>
+      Path()..addOval(Rect.fromCircle(center: center, radius: radius));
 
   @override
   bool shouldReclip(_CircleCoverClipper old) =>
@@ -278,12 +279,16 @@ class _PosterCircleShadowPainter extends CustomPainter {
       shadowCenter,
       shadowRadius,
       Paint()
-        ..shader = RadialGradient(
-          colors: [Colors.black.withValues(alpha: 0.24), Colors.transparent],
-          stops: const [0.88, 1.0],
-        ).createShader(
-          Rect.fromCircle(center: shadowCenter, radius: shadowRadius),
-        ),
+        ..shader =
+            RadialGradient(
+              colors: [
+                Colors.black.withValues(alpha: 0.24),
+                Colors.transparent,
+              ],
+              stops: const [0.88, 1.0],
+            ).createShader(
+              Rect.fromCircle(center: shadowCenter, radius: shadowRadius),
+            ),
     );
   }
 
@@ -406,7 +411,9 @@ class _SplitTimelineBaseState extends State<_SplitTimelineBase> {
         );
     } else if (widget.song.duration != null) {
       _duration = Duration(milliseconds: widget.song.duration!);
-      _position = Duration(milliseconds: (widget.song.duration! * 0.36).round());
+      _position = Duration(
+        milliseconds: (widget.song.duration! * 0.36).round(),
+      );
     } else {
       _duration = const Duration(minutes: 3, seconds: 24);
       _position = const Duration(minutes: 1, seconds: 14);
@@ -424,9 +431,7 @@ class _SplitTimelineBaseState extends State<_SplitTimelineBase> {
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
-    final totalMs = _duration.inMilliseconds > 0
-        ? _duration.inMilliseconds
-        : 1;
+    final totalMs = _duration.inMilliseconds > 0 ? _duration.inMilliseconds : 1;
     final fraction = (_position.inMilliseconds / totalMs).clamp(0.0, 1.0);
     final tones = widget.tones;
 
@@ -461,9 +466,8 @@ class _SplitTimelineBaseState extends State<_SplitTimelineBase> {
                 },
           onVerticalDragEnd: widget.callbacks.preview
               ? null
-              : (_) => context.read<HomeController>().audioService.seek(
-                  _position,
-                ),
+              : (_) =>
+                    context.read<HomeController>().audioService.seek(_position),
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -552,7 +556,12 @@ class _SplitTonePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final splitY = size.height * splitFraction;
     final topRect = Rect.fromLTWH(0, 0, size.width, splitY);
-    final bottomRect = Rect.fromLTWH(0, splitY, size.width, size.height - splitY);
+    final bottomRect = Rect.fromLTWH(
+      0,
+      splitY,
+      size.width,
+      size.height - splitY,
+    );
 
     canvas.drawRect(topRect, Paint()..color = tones.played);
     canvas.drawRect(bottomRect, Paint()..color = tones.remaining);
@@ -717,7 +726,7 @@ class LyricsStagePlayerStyle extends StatelessWidget {
         height: stageHeight,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: callbacks.preview ? null : callbacks.onOpenDetails,
+          onTap: callbacks.preview ? null : callbacks.onOpenLyrics,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -729,19 +738,19 @@ class LyricsStagePlayerStyle extends StatelessWidget {
               Expanded(
                 child: Align(
                   alignment: Alignment.topLeft,
-                  child: Text(
-                    song.title,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Manrope',
-                      color: tones.ink.withValues(alpha: 0.9),
-                      fontSize: (size.width * 0.105).clamp(30.0, 52.0),
-                      fontWeight: FontWeight.w800,
-                      height: 1.04,
-                      letterSpacing: -1.4,
-                    ),
-                  ),
+                  child: callbacks.preview
+                      ? Text(
+                          song.title,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Manrope',
+                            color: tones.ink.withValues(alpha: 0.9),
+                            fontSize: (size.width * 0.105).clamp(30.0, 52.0),
+                            fontWeight: FontWeight.w800,
+                          ),
+                        )
+                      : LyricsStageExcerpt(song: song, color: tones.ink),
                 ),
               ),
               const SizedBox(height: 6),

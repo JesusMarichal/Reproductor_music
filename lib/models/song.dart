@@ -9,6 +9,7 @@ class Song extends BaseModel {
   final String? album;
   final int? albumId;
   final String? artworkUrl;
+  final String? filePath;
 
   Song({
     required this.id,
@@ -19,6 +20,7 @@ class Song extends BaseModel {
     this.album,
     this.albumId,
     this.artworkUrl,
+    this.filePath,
   });
 
   Song copyWith({
@@ -30,6 +32,7 @@ class Song extends BaseModel {
     String? album,
     int? albumId,
     String? artworkUrl,
+    String? filePath,
   }) {
     return Song(
       id: id ?? this.id,
@@ -40,6 +43,7 @@ class Song extends BaseModel {
       album: album ?? this.album,
       albumId: albumId ?? this.albumId,
       artworkUrl: artworkUrl ?? this.artworkUrl,
+      filePath: filePath ?? this.filePath,
     );
   }
 

@@ -15,6 +15,8 @@ import '../theme/app_theme.dart';
 import '../widgets/music_loader.dart';
 import '../widgets/download_activity_icon.dart';
 import '../widgets/song_artwork.dart';
+import '../widgets/mochy_moods.dart';
+import '../widgets/mochy_motion.dart';
 import 'home_view.dart' show formatDuration;
 
 /// Búsqueda con dos pestañas deslizables y un buscador común:
@@ -38,12 +40,16 @@ class SearchView extends StatefulWidget {
     this.internetSearchEnabled = false,
     this.onSwipePastLibrary,
     this.onSwipePastInternet,
+    this.onProfile,
+    this.onDownloads,
   });
 
   final bool initialOnCloud;
   final bool internetSearchEnabled;
   final VoidCallback? onSwipePastLibrary;
   final VoidCallback? onSwipePastInternet;
+  final VoidCallback? onProfile;
+  final VoidCallback? onDownloads;
 
   @override
   State<SearchView> createState() => _SearchViewState();
@@ -54,6 +60,10 @@ const int _minCloudQuery = 3;
 class _SearchViewState extends State<SearchView>
     with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   final TextEditingController _queryController = TextEditingController();
+  final FocusNode _focus = FocusNode();
+  final Set<String> _seenResults = {};
+  bool _focused = false;
+  bool _scrolled = false;
   late final TabController _tabs = TabController(
     length: 2,
     initialIndex: widget.initialOnCloud ? 1 : 0,
@@ -76,6 +86,14 @@ class _SearchViewState extends State<SearchView>
   bool get _onCloud => _tabs.index == 1;
 
   @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (mounted) setState(() => _focused = _focus.hasFocus);
+    });
+  }
+
+  @override
   bool get wantKeepAlive => true;
 
   @override
@@ -83,6 +101,7 @@ class _SearchViewState extends State<SearchView>
     _debounce?.cancel();
     _tabs.dispose();
     _queryController.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -113,6 +132,7 @@ class _SearchViewState extends State<SearchView>
   }
 
   void _onQueryChanged(String value) {
+    if (value != _query) _seenResults.clear();
     setState(() {
       _query = value;
       // Si esa búsqueda ya se hizo, se enseña sin gastar cuota.
@@ -131,6 +151,16 @@ class _SearchViewState extends State<SearchView>
         () => _searchCloud(auto: true),
       );
     }
+  }
+
+  void _selectMood(MoodChoice mood) {
+    _queryController.text = mood.query;
+    _queryController.selection = TextSelection.collapsed(
+      offset: mood.query.length,
+    );
+    _onQueryChanged(mood.query);
+    _tabs.animateTo(1);
+    _searchCloud();
   }
 
   /// Busca en la nube. Las búsquedas automáticas (cambio de pestaña, pausa
@@ -201,99 +231,154 @@ class _SearchViewState extends State<SearchView>
       return const Center(child: MusicLoader());
     }
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
-            AppSpacing.md,
-          ),
-          child: TextField(
-            controller: _queryController,
-            enabled: !_onCloud || widget.internetSearchEnabled,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: _onCloud && !widget.internetSearchEnabled
-                  ? 'Buscar en Internet'
-                  : _onCloud
-                  ? 'Buscar en Internet'
-                  : 'Buscar canciones',
-              prefixIcon: const Icon(Icons.search_rounded),
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              filled: true,
-              fillColor: context.colors.surface1,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: BorderSide.none,
-              ),
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      tooltip: 'Limpiar',
-                      onPressed: () {
-                        _queryController.clear();
-                        _onQueryChanged('');
-                      },
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          AnimatedSize(
+            duration: MochyMotion.header,
+            curve: MochyMotion.settle,
+            alignment: Alignment.topCenter,
+            child: _query.isNotEmpty || _focused || _scrolled
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 18, 20, 4),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Buscar',
+                            style: TextStyle(
+                              fontSize: 36,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -1.2,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Descargas',
+                          onPressed: widget.onDownloads,
+                          icon: const Icon(Icons.download_rounded),
+                        ),
+                        IconButton(
+                          tooltip: 'Perfil',
+                          onPressed: widget.onProfile,
+                          icon: const Icon(Icons.person_outline_rounded),
+                        ),
+                      ],
                     ),
+                  ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.md,
             ),
-            onChanged: _onQueryChanged,
-            onSubmitted: (_) {
-              FocusScope.of(context).unfocus();
-              if (_onCloud && widget.internetSearchEnabled) _searchCloud();
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.md,
-          ),
-          child: _SourceTabs(controller: _tabs),
-        ),
-        Expanded(
-          child: Listener(
-            onPointerDown: (event) {
-              _swipeStart = event.position;
-              _swipeStartTab = _tabs.index;
-            },
-            onPointerUp: (event) {
-              final start = _swipeStart;
-              final startTab = _swipeStartTab;
-              _swipeStart = null;
-              _swipeStartTab = null;
-              if (start == null || startTab == null) return;
-              final delta = event.position - start;
-              if (delta.dx.abs() < 90 ||
-                  delta.dx.abs() < delta.dy.abs() * 1.3) {
-                return;
-              }
-              if (startTab == 0 && delta.dx > 0) {
-                widget.onSwipePastLibrary?.call();
-              } else if (startTab == 1 && delta.dx < 0) {
-                widget.onSwipePastInternet?.call();
-              }
-            },
-            onPointerCancel: (_) {
-              _swipeStart = null;
-              _swipeStartTab = null;
-            },
-            child: TabBarView(
-              controller: _tabs,
-              children: [_libraryTab(home), _cloudTab()],
+            child: TextField(
+              controller: _queryController,
+              focusNode: _focus,
+              enabled: !_onCloud || widget.internetSearchEnabled,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: _onCloud && !widget.internetSearchEnabled
+                    ? 'Buscar en Internet'
+                    : _onCloud
+                    ? 'Buscar en Internet'
+                    : 'Buscar canciones',
+                prefixIcon: const Icon(Icons.search_rounded),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                filled: true,
+                fillColor: _focused
+                    ? context.colors.surface2
+                    : context.colors.surface1,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  borderSide: BorderSide.none,
+                ),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        tooltip: 'Limpiar',
+                        onPressed: () {
+                          _queryController.clear();
+                          _onQueryChanged('');
+                        },
+                      ),
+              ),
+              onChanged: _onQueryChanged,
+              onSubmitted: (_) {
+                FocusScope.of(context).unfocus();
+                if (_onCloud && widget.internetSearchEnabled) _searchCloud();
+              },
             ),
           ),
-        ),
-      ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.md,
+            ),
+            child: _SourceTabs(controller: _tabs),
+          ),
+          Expanded(
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if (notification.depth > 1) return false;
+                final next = notification.metrics.pixels > 24;
+                if (next != _scrolled) setState(() => _scrolled = next);
+                return false;
+              },
+              child: Listener(
+                onPointerDown: (event) {
+                  _swipeStart = event.position;
+                  _swipeStartTab = _tabs.index;
+                },
+                onPointerUp: (event) {
+                  final start = _swipeStart;
+                  final startTab = _swipeStartTab;
+                  _swipeStart = null;
+                  _swipeStartTab = null;
+                  if (start == null || startTab == null) return;
+                  final delta = event.position - start;
+                  if (delta.dx.abs() < 90 ||
+                      delta.dx.abs() < delta.dy.abs() * 1.3) {
+                    return;
+                  }
+                  if (startTab == 0 && delta.dx > 0) {
+                    widget.onSwipePastLibrary?.call();
+                  } else if (startTab == 1 && delta.dx < 0) {
+                    widget.onSwipePastInternet?.call();
+                  }
+                },
+                onPointerCancel: (_) {
+                  _swipeStart = null;
+                  _swipeStartTab = null;
+                },
+                child: TabBarView(
+                  controller: _tabs,
+                  children: [
+                    _libraryTab(home),
+                    AnimatedSwitcher(
+                      duration: MochyMotion.morph,
+                      switchInCurve: MochyMotion.revealCurve,
+                      child: _cloudTab(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -390,7 +475,12 @@ class _SearchViewState extends State<SearchView>
               : ListView.builder(
                   padding: const EdgeInsets.only(bottom: AppSpacing.lg),
                   itemCount: results.length,
-                  itemBuilder: (context, i) => _libraryTile(home, results[i]),
+                  itemBuilder: (context, i) => MochyReveal(
+                    key: ValueKey('library-result-${results[i].id}'),
+                    animate: _seenResults.add('library-${results[i].id}'),
+                    order: i % 5,
+                    child: _libraryTile(home, results[i]),
+                  ),
                 ),
         ),
       ],
@@ -424,13 +514,10 @@ class _SearchViewState extends State<SearchView>
       );
     }
     if (_query.trim().isEmpty) {
-      return const _SearchHint(
-        icon: Icons.cloud_outlined,
-        title: 'Busca en Internet',
-        message: 'Escucha una vista previa antes de elegir.',
-      );
+      return MochyMoods(onSelected: _selectMood);
     }
     return CustomScrollView(
+      key: ValueKey('cloud-${_query.trim()}'),
       slivers: [
         const SliverToBoxAdapter(
           child: _SectionHeader(
@@ -499,9 +586,14 @@ class _SearchViewState extends State<SearchView>
     return [
       SliverList.builder(
         itemCount: results.length,
-        itemBuilder: (context, i) => _YouTubeTile(
-          track: results[i],
-          onTap: () => _togglePreview(results[i]),
+        itemBuilder: (context, i) => MochyReveal(
+          key: ValueKey('cloud-result-${results[i].videoId}'),
+          animate: _seenResults.add('cloud-${results[i].videoId}'),
+          order: i % 5,
+          child: _YouTubeTile(
+            track: results[i],
+            onTap: () => _togglePreview(results[i]),
+          ),
         ),
       ),
     ];
@@ -858,9 +950,7 @@ class _YouTubeTile extends StatelessWidget {
                         );
                       } catch (_) {
                         if (!context.mounted) return;
-                        ScaffoldMessenger.of(
-                          context,
-                        ).showSnackBar(
+                        ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Uups a Ocurrido un error'),
                           ),

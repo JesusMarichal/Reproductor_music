@@ -36,12 +36,12 @@ class PrivacyPolicyView extends StatelessWidget {
           const _Section(
             title: 'Servicios externos',
             body:
-                'Cuando falta una carátula, la app puede enviar el título y artista de la canción a Apple iTunes para buscar metadatos e imágenes. Apple recibe también datos técnicos de conexión, como la dirección IP. Si solicitas una descarga, la app envía al servidor KissMusic la dirección e identificador del video de YouTube, título, canal, miniatura, duración y configuración de la descarga; el servidor también puede recibir tu dirección IP. La app consulta a Google Play si existe una actualización obligatoria. La búsqueda en Internet se realiza a través del servidor KissMusic, que consulta YouTube y puede recibir el texto de búsqueda y tu dirección IP. No se integran redes publicitarias ni servicios de analítica.',
+                'Cuando falta una carátula, la app puede enviar el título y artista de la canción a Apple iTunes para buscar metadatos e imágenes. Al abrir la letra de una canción, primero revisa archivos locales y, si no la encuentra, puede enviar título, artista y duración a LRCLIB para buscarla. Estos servicios pueden recibir tu dirección IP. Si solicitas una descarga, la app envía al servidor KissMusic la dirección e identificador del video de YouTube, título, canal, miniatura, duración y configuración de la descarga; el servidor también puede recibir tu dirección IP. La app consulta a Google Play si existe una actualización obligatoria. La búsqueda en Internet se realiza a través del servidor KissMusic, que consulta YouTube y puede recibir el texto de búsqueda y tu dirección IP. No se integran redes publicitarias ni servicios de analítica.',
           ),
           const _Section(
             title: 'Conservación y seguridad',
             body:
-                'El perfil, las preferencias y el historial local permanecen hasta que los cambies, elimines los datos de la app o la desinstales. Puedes quitar la foto desde Perfil. Los archivos descargados se guardan en Music/KISS y pueden permanecer tras desinstalar la app; puedes borrarlos con el gestor de archivos. Las conexiones con Apple, Google y el servidor KissMusic usan HTTPS. La conservación de datos en estos servicios depende de quienes los administren.',
+                'El perfil, las preferencias, el historial y las letras consultadas o pegadas permanecen localmente hasta que los cambies, elimines los datos de la app o la desinstales. Puedes quitar la foto desde Perfil. Los archivos descargados se guardan en Music/KISS y pueden permanecer tras desinstalar la app; puedes borrarlos con el gestor de archivos. Las conexiones con Apple, Google, LRCLIB y el servidor KissMusic usan HTTPS. La conservación de datos en estos servicios depende de quienes los administren.',
           ),
           const _Section(
             title: 'Tus opciones y contacto',
