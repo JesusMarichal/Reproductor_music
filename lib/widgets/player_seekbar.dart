@@ -4,8 +4,8 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:just_audio/just_audio.dart';
 
+import '../services/crossfade_player.dart';
 import '../theme/app_theme.dart';
 
 /// Barra de progreso del reproductor a pantalla completa.
@@ -30,7 +30,7 @@ class PlayerSeekBar extends StatefulWidget {
     this.minimal = false,
   });
 
-  final AudioPlayer player;
+  final CrossfadePlayer player;
   final Future<void> Function(Duration position) onSeek;
 
   /// Estilo plano sobre fondo oscuro: pista fina blanca, sin degradado ni
@@ -75,7 +75,7 @@ class _PlayerSeekBarState extends State<PlayerSeekBar>
   /// Ancho útil de la pista en píxeles físicos (lo fija el LayoutBuilder).
   double _trackPx = 0;
 
-  AudioPlayer get _player => widget.player;
+  CrossfadePlayer get _player => widget.player;
 
   @override
   void initState() {

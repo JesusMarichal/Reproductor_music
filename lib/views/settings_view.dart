@@ -31,6 +31,13 @@ class SettingsMenu extends StatelessWidget {
           ),
         ),
         _MenuItem(
+          icon: Icons.waves_rounded,
+          label: 'Mezcla entre canciones',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const _CrossfadeView()),
+          ),
+        ),
+        _MenuItem(
           icon: Icons.refresh_rounded,
           label: 'Volver a leer la biblioteca',
           onTap: () async {
@@ -100,6 +107,97 @@ class _MenuItem extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Subpágina con la mezcla entre canciones (crossfade) al estilo de Mochy
+/// Music: al terminar una pista, la siguiente empieza a sonar antes y ambas
+/// se funden suavemente.
+class _CrossfadeView extends StatelessWidget {
+  const _CrossfadeView();
+
+  @override
+  Widget build(BuildContext context) {
+    final home = context.watch<HomeController>();
+    final enabled = home.crossfadeEnabled;
+    final seconds = home.crossfadeSeconds;
+    final colors = context.colors;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mezcla entre canciones')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.sm,
+          AppSpacing.sm,
+          AppSpacing.sm,
+          AppSpacing.xxl,
+        ),
+        children: [
+          SwitchListTile.adaptive(
+            value: enabled,
+            onChanged: home.setCrossfadeEnabled,
+            secondary: Icon(Icons.waves_rounded, color: colors.primary),
+            title: const Text('Mezclar al cambiar de canción'),
+            subtitle: const Text(
+              'La canción que termina se funde con la siguiente en lugar de '
+              'cortarse en seco.',
+            ),
+          ),
+          const Divider(height: 1),
+          Opacity(
+            opacity: enabled ? 1 : 0.45,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.xl,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Duración de la mezcla',
+                          style: context.texts.titleMedium,
+                        ),
+                      ),
+                      Text(
+                        '$seconds s',
+                        style: context.texts.titleMedium?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Slider(
+                    value: seconds.toDouble(),
+                    min: 1,
+                    max: 30,
+                    divisions: 29,
+                    label: '$seconds s',
+                    onChanged: enabled
+                        ? (value) => home.setCrossfadeSeconds(value.round())
+                        : null,
+                  ),
+                  Text(
+                    'La siguiente canción empieza a sonar antes de que acabe '
+                    'la actual y los volúmenes se cruzan con una curva de '
+                    'potencia constante (la misma que usa Mochy Music).',
+                    style: context.texts.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

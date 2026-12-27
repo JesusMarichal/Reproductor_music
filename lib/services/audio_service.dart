@@ -9,31 +9,36 @@ import 'package:audio_service/audio_service.dart' as a;
 import 'package:audio_session/audio_session.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../models/song.dart';
+import 'crossfade_player.dart';
 import 'notification_artwork.dart';
+
+const AudioLoadConfiguration _audioLoadConfiguration = AudioLoadConfiguration(
+  androidLoadControl: AndroidLoadControl(
+    // Buffer mínimo (12s) para gestión balanceada
+    minBufferDuration: Duration(seconds: 12),
+    maxBufferDuration: Duration(seconds: 40),
+    // INICIO RÁPIDO: Solo 500ms para empezar a sonar
+    bufferForPlaybackDuration: Duration(milliseconds: 500),
+    // RECUPERACIÓN RÁPIDA: Solo 1s para volver a sonar si se traba
+    bufferForPlaybackAfterRebufferDuration: Duration(milliseconds: 1000),
+    prioritizeTimeOverSizeThresholds: true,
+    backBufferDuration: Duration(seconds: 20),
+  ),
+  darwinLoadControl: DarwinLoadControl(
+    preferredForwardBufferDuration: Duration(seconds: 10),
+  ),
+);
 
 /// Handler que integra JustAudio con audio_service para exponer estado a
 /// notificaciones del sistema (Android) y controles externos.
 class _MyAudioHandler extends a.BaseAudioHandler
     with a.QueueHandler, a.SeekHandler {
-  final AudioPlayer _player = AudioPlayer(
-    audioLoadConfiguration: AudioLoadConfiguration(
-      androidLoadControl: AndroidLoadControl(
-        // Buffer mínimo (12s) para gestión balanceada
-        minBufferDuration: const Duration(seconds: 12),
-        maxBufferDuration: const Duration(seconds: 40),
-        // INICIO RÁPIDO: Solo 500ms para empezar a sonar
-        bufferForPlaybackDuration: const Duration(milliseconds: 500),
-        // RECUPERACIÓN RÁPIDA: Solo 1s para volver a sonar si se traba
-        bufferForPlaybackAfterRebufferDuration: const Duration(
-          milliseconds: 1000,
-        ),
-        prioritizeTimeOverSizeThresholds: true,
-        backBufferDuration: const Duration(seconds: 20),
-      ),
-      darwinLoadControl: const DarwinLoadControl(
-        preferredForwardBufferDuration: Duration(seconds: 10),
-      ),
-    ),
+  // Dos reproductores internos que se alternan para mezclar una pista con la
+  // siguiente (crossfade). La interfaz sigue hablando con `_player` igual que
+  // antes: siempre representa al reproductor que está sonando.
+  final CrossfadePlayer _player = CrossfadePlayer(
+    createPlayer: () =>
+        AudioPlayer(audioLoadConfiguration: _audioLoadConfiguration),
   );
   String? _lastQueueSignature; // Para evitar reconstituir la cola idéntica.
 
@@ -137,14 +142,6 @@ class _MyAudioHandler extends a.BaseAudioHandler
   // Mapea eventos del reproductor a PlaybackState para que audio_service
   // construya una notificación con controles dinámicos.
   void _notifyPlaybackEvents() {
-    _player.playbackEventStream.listen(
-      (event) => _broadcastState(),
-      onError: (Object e, StackTrace st) {
-        debugPrint('JustAudio playbackEventStream error: $e');
-        debugPrint('$st');
-      },
-    );
-
     // Log ligero de estados (útil para depurar bloqueos de buffer/ready)
     _player.playerStateStream.listen(
       (state) {
@@ -168,13 +165,16 @@ class _MyAudioHandler extends a.BaseAudioHandler
           _resetAfterQueueEnd();
         }
 
-        // Force update UI for play/pause state changes if not covered by playbackEventStream
         _broadcastState();
       },
       onError: (Object e, StackTrace st) {
         debugPrint('playerStateStream error: $e');
+        debugPrint('$st');
       },
     );
+
+    // Saltos de posición / cambios de pista: refrescan la barra de la notificación.
+    _player.positionDiscontinuityStream.listen((_) => _broadcastState());
   }
 
   /// Deja el reproductor listo para volver a empezar tras terminar la cola.
@@ -341,6 +341,11 @@ class _MyAudioHandler extends a.BaseAudioHandler
   @override
   Future<void> skipToPrevious() async => _player.seekToPrevious();
 
+  /// Activa o desactiva la mezcla entre canciones y su duración.
+  void setCrossfade({required bool enabled, required Duration duration}) {
+    _player.configureCrossfade(enabled: enabled, duration: duration);
+  }
+
   // ---- Manejo de la cola ----
   Future<void> setQueueFromUris(List<String> uris) async {
     try {
@@ -354,7 +359,7 @@ class _MyAudioHandler extends a.BaseAudioHandler
       ];
       queue.add(items);
 
-      final children = [
+      List<AudioSource> buildChildren() => [
         for (final i in items)
           AudioSource.uri(
             Uri.parse(i.id),
@@ -362,18 +367,14 @@ class _MyAudioHandler extends a.BaseAudioHandler
                 i, // Tag MediaItem para poder identificar pista actual fuera de índice fijo.
           ),
       ];
-      final playlist = ConcatenatingAudioSource(
-        useLazyPreparation: true,
-        children: children,
-      );
 
       final currentIndex = _player.currentIndex;
       final currentPosition = _player.position;
       if (currentIndex != null &&
           currentIndex >= 0 &&
-          currentIndex < children.length) {
-        await _player.setAudioSource(
-          playlist,
+          currentIndex < items.length) {
+        await _player.setQueue(
+          buildChildren,
           initialIndex: currentIndex,
           initialPosition: currentPosition,
           preload: true,
@@ -381,7 +382,7 @@ class _MyAudioHandler extends a.BaseAudioHandler
         // Prepara el primer frame para inicio instantáneo
         await _player.load();
       } else {
-        await _player.setAudioSource(playlist, preload: true);
+        await _player.setQueue(buildChildren, preload: true);
         await _player.load();
       }
     } catch (e) {
@@ -426,7 +427,7 @@ class _MyAudioHandler extends a.BaseAudioHandler
     ];
     queue.add(items);
 
-    final children = [
+    List<AudioSource> buildChildren() => [
       for (final i in items)
         AudioSource.uri(
           Uri.parse(i.id),
@@ -434,12 +435,8 @@ class _MyAudioHandler extends a.BaseAudioHandler
               i, // Tag MediaItem para mapear favoritos incluso si la cola es subset.
         ),
     ];
-    final playlist = ConcatenatingAudioSource(
-      useLazyPreparation: true,
-      children: children,
-    );
     try {
-      await _player.setAudioSource(playlist, preload: true);
+      await _player.setQueue(buildChildren, preload: true);
       // Preparar en background para que el primer play sea inmediato.
       await _player.load();
       if (generation == _queueGeneration) _lastQueueSignature = signature;
@@ -460,8 +457,7 @@ class _MyAudioHandler extends a.BaseAudioHandler
 
   Future<void> playIndex(int index) async {
     try {
-      await _player.seek(Duration.zero, index: index);
-      await _player.play();
+      await _player.playIndex(index);
     } catch (e) {
       debugPrint('AudioHandler.playIndex error: $e');
     }
@@ -517,8 +513,8 @@ class _MyAudioHandler extends a.BaseAudioHandler
       queue.add([item]);
       mediaItem.add(item);
       _lastQueueSignature = null;
-      await _player.setAudioSource(
-        AudioSource.uri(Uri.parse(uri), tag: item),
+      await _player.setQueue(
+        () => [AudioSource.uri(Uri.parse(uri), tag: item)],
         preload: true,
       );
       await _player.load();
@@ -562,12 +558,14 @@ class AudioService {
     _handler = await AudioServiceInit.init(builder: () => _MyAudioHandler());
   }
 
-  AudioPlayer get player => (_internalHandler)._player;
+  CrossfadePlayer get player => (_internalHandler)._player;
 
   Future<void> setQueue(List<String> uris) =>
       _internalHandler.setQueueFromUris(uris);
   Future<void> setQueueFromSongs(List<Song> songs) =>
       _internalHandler.setQueueFromSongs(songs);
+  void setCrossfade({required bool enabled, required Duration duration}) =>
+      _internalHandler.setCrossfade(enabled: enabled, duration: duration);
   Future<void> removeSongFromQueue(String? uri) =>
       _internalHandler.removeSongFromQueue(uri);
   Future<void> playIndex(int index) => _internalHandler.playIndex(index);

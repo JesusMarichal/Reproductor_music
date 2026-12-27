@@ -38,6 +38,13 @@ class HomeController extends BaseController {
   Map<String, String> _renamedSongs =
       {}; // Mapa para persistencia: ID -> Nuevo Título
   final AudioService audioService = AudioService();
+
+  // Mezcla entre canciones (crossfade), al estilo de Mochy Music.
+  static const String _crossfadeEnabledKey = 'crossfade_enabled';
+  static const String _crossfadeSecondsKey = 'crossfade_duration_seconds';
+  bool crossfadeEnabled = true;
+  int crossfadeSeconds = 5;
+
   StreamSubscription<SequenceState?>? _currentIndexSub;
   StreamSubscription? _playerStateSub;
 
@@ -47,6 +54,44 @@ class HomeController extends BaseController {
     _bindPlayer();
     _loadFavorites();
     _loadRenamedSongs();
+    _loadAudioSettings();
+  }
+
+  Future<void> _loadAudioSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    crossfadeEnabled = prefs.getBool(_crossfadeEnabledKey) ?? true;
+    crossfadeSeconds = (prefs.getInt(_crossfadeSecondsKey) ?? 5).clamp(1, 30);
+    audioService.setCrossfade(
+      enabled: crossfadeEnabled,
+      duration: Duration(seconds: crossfadeSeconds),
+    );
+    notifyListeners();
+  }
+
+  /// Activa o desactiva la mezcla suave al pasar de una canción a la siguiente.
+  Future<void> setCrossfadeEnabled(bool enabled) async {
+    crossfadeEnabled = enabled;
+    audioService.setCrossfade(
+      enabled: crossfadeEnabled,
+      duration: Duration(seconds: crossfadeSeconds),
+    );
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_crossfadeEnabledKey, enabled);
+  }
+
+  /// Duración de la mezcla en segundos (1–30).
+  Future<void> setCrossfadeSeconds(int seconds) async {
+    final clamped = seconds.clamp(1, 30);
+    if (clamped == crossfadeSeconds) return;
+    crossfadeSeconds = clamped;
+    audioService.setCrossfade(
+      enabled: crossfadeEnabled,
+      duration: Duration(seconds: crossfadeSeconds),
+    );
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_crossfadeSecondsKey, crossfadeSeconds);
   }
 
   Future<void> _loadRenamedSongs() async {

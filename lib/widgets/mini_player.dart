@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../controllers/home_controller.dart';
 import '../models/song.dart';
 import '../services/artwork_cache.dart';
+import '../services/crossfade_player.dart';
 import '../theme/app_theme.dart';
 import '../views/player_view.dart';
 import 'scrolling_text.dart';
@@ -136,7 +137,7 @@ class _CurrentArtwork extends StatelessWidget {
 class _PlayPause extends StatelessWidget {
   const _PlayPause({required this.player});
 
-  final AudioPlayer player;
+  final CrossfadePlayer player;
 
   @override
   Widget build(BuildContext context) {
