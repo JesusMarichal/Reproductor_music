@@ -12,11 +12,8 @@ class DownloadController extends ChangeNotifier {
   DownloadController({required this.onSaved});
 
   static const _jobsKey = 'kiss_download_jobs_v1';
-  static const _urlKey = 'kiss_panel_url_v1';
-  static const _defaultUrl = String.fromEnvironment(
-    'KISS_PANEL_URL',
-    defaultValue: 'https://kiss.77-113-73-21.sslip.io',
-  );
+  static const _legacyUrlKey = 'kiss_panel_url_v1';
+  static const _panelUrl = 'https://kiss.18-188-63-125.sslip.io';
 
   final Future<void> Function() onSaved;
   final List<DownloadJob> _jobs = [];
@@ -27,11 +24,10 @@ class DownloadController extends ChangeNotifier {
   Future<void>? _initialization;
   bool _polling = false;
   bool _disposed = false;
-  String _baseUrl = _defaultUrl;
   String? connectionError;
 
   List<DownloadJob> get jobs => List.unmodifiable(_jobs);
-  String get baseUrl => _baseUrl;
+  String get baseUrl => _panelUrl;
   bool isSubmitting(String videoId) => _submitting.contains(videoId);
   bool get hasActiveDownloads =>
       _submitting.isNotEmpty ||
@@ -54,11 +50,8 @@ class DownloadController extends ChangeNotifier {
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
-    final savedUrl = prefs.getString(_urlKey);
-    _baseUrl = savedUrl == null || savedUrl == 'http://10.0.2.2:3001'
-        ? _defaultUrl
-        : Uri.parse(savedUrl).replace(userInfo: '').toString();
-    _service = PanelDownloadService(_baseUrl);
+    await prefs.remove(_legacyUrlKey);
+    _service = PanelDownloadService(_panelUrl);
     final saved = prefs.getString(_jobsKey);
     if (saved != null) {
       try {
@@ -73,27 +66,6 @@ class DownloadController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
     _timer = Timer.periodic(const Duration(seconds: 2), (_) => _poll());
     if (_jobs.isNotEmpty) await _poll();
-  }
-
-  Future<void> setBaseUrl(String value) async {
-    await init();
-    final url = value.trim().replaceFirst(RegExp(r'/+$'), '');
-    final uri = Uri.tryParse(url);
-    if (uri == null ||
-        !{'http', 'https'}.contains(uri.scheme) ||
-        uri.host.isEmpty) {
-      throw const PanelDownloadException(
-        'Escribe una dirección http o https válida.',
-      );
-    }
-    _baseUrl = url;
-    _service?.dispose();
-    _service = PanelDownloadService(url);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_urlKey, url);
-    connectionError = null;
-    notifyListeners();
-    await _poll(force: true);
   }
 
   Future<void> enqueue(YouTubeTrack track) async {

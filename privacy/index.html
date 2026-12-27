@@ -31,7 +31,7 @@
     <header>
       <div class="brand">Kiss Music · AbstracDev</div>
       <h1>Política de privacidad</h1>
-      <p class="date">Última actualización: 15 de diciembre de 2026</p>
+      <p class="date">Última actualización: 27 de diciembre de 2026</p>
     </header>
 
     <p class="summary">Kiss Music reproduce música guardada en tu dispositivo. Tus datos de perfil, listas y preferencias se guardan localmente. La aplicación también puede conectarse a servicios externos para obtener carátulas, comprobar actualizaciones o gestionar descargas. Aquí explicamos qué datos intervienen y en qué circunstancias.</p>
@@ -47,7 +47,7 @@
         <li><strong>Biblioteca musical:</strong> con el permiso correspondiente, la aplicación lee los archivos de audio del dispositivo y datos asociados, como título, artista, álbum, duración y carátula, para mostrarlos, buscarlos y reproducirlos. La búsqueda en la pestaña “Biblioteca” se procesa en el dispositivo.</li>
         <li><strong>Perfil local:</strong> si introduces un nombre o eliges una foto desde la galería o la cámara, se guarda una copia de esa información en el espacio privado de la aplicación. El perfil no crea una cuenta en un servidor.</li>
         <li><strong>Listas y preferencias:</strong> se guardan localmente favoritos, listas de reproducción, sus títulos y descripciones, las canciones incluidas, nombres de canciones editados, tema y color elegidos. Si seleccionas una portada para una lista, se guarda una copia de la imagen en el espacio privado de la aplicación.</li>
-        <li><strong>Descargas:</strong> se guardan localmente la dirección del panel que configures y el historial y estado de los trabajos de descarga. Los archivos de audio terminados se guardan en la carpeta compartida <code>Music/KISS</code> del dispositivo.</li>
+        <li><strong>Descargas:</strong> se guardan localmente el historial y el estado de los trabajos de descarga. Los archivos de audio terminados se guardan en la carpeta compartida <code>Music/KISS</code> del dispositivo.</li>
       </ul>
       <p>El nombre, la foto de perfil y las portadas elegidas por ti no se envían a un servidor de AbstracDev. No vendemos datos de usuario. La versión actual no integra redes publicitarias ni un servicio de analítica.</p>
     </section>
@@ -61,17 +61,17 @@
       <h2 id="terceros">4. Servicios externos y datos compartidos</h2>
       <ul>
         <li><strong>Apple iTunes Search API:</strong> al leer la biblioteca, Kiss Music puede consultar automáticamente a Apple por canciones sin carátula. Envía una búsqueda formada con el título y el artista disponibles para localizar metadatos y una imagen; también puede descargar esa imagen desde Apple. Apple puede recibir los datos técnicos habituales de una conexión, incluida la dirección IP. No se envían a Apple tu nombre de perfil, tu foto, tus listas ni el archivo de audio.</li>
-        <li><strong>Servidor de descargas configurado por ti:</strong> si conectas un panel y solicitas una descarga, Kiss Music le envía la dirección e identificador del video de YouTube, el título, el canal, la URL de la miniatura, la duración disponible y las opciones del trabajo. Si hay trabajos pendientes, la aplicación puede consultar su estado al abrirse; también obtiene del panel el archivo terminado. Ese servidor puede recibir tu dirección IP y otros datos técnicos de conexión. El tratamiento y la conservación en ese servidor dependen de quien lo administre. No enviamos tu nombre ni tu foto de perfil al panel.</li>
+        <li><strong>Servidor KissMusic:</strong> si solicitas una descarga, Kiss Music envía al servidor la dirección e identificador del video de YouTube, el título, el canal, la URL de la miniatura, la duración disponible y las opciones del trabajo. Si hay trabajos pendientes, la aplicación puede consultar su estado al abrirse; también obtiene del servidor el archivo terminado. El servidor puede recibir tu dirección IP y otros datos técnicos de conexión. El tratamiento y la conservación de estos datos dependen de quien lo administre. No enviamos tu nombre ni tu foto de perfil al servidor.</li>
         <li><strong>Google Play:</strong> la aplicación usa el servicio de actualizaciones de Google Play para comprobar si hay una versión nueva. Google puede tratar los datos técnicos necesarios para prestar ese servicio conforme a sus propias políticas.</li>
       </ul>
-      <p>La búsqueda en Internet envía el texto que escribes al panel KissMusic configurado. El panel consulta la API de YouTube y devuelve resultados a la app sin enviarle la clave de API. El panel puede recibir tu dirección IP.</p>
+      <p>La búsqueda en Internet envía el texto que escribes al servidor KissMusic. El servidor consulta la API de YouTube y devuelve resultados a la app sin enviarle la clave de API. El servidor puede recibir tu dirección IP.</p>
     </section>
 
     <section aria-labelledby="conservacion">
       <h2 id="conservacion">5. Conservación, eliminación y seguridad</h2>
       <p>Los datos del perfil, las listas, las preferencias y el historial de descargas permanecen localmente mientras estén guardados en la aplicación. Puedes cambiar el nombre, quitar la foto de perfil y eliminar listas o favoritos desde la app. Al quitar la foto, la app intenta borrar su copia local. Al borrar una lista, se elimina su registro, pero una portada que hayas elegido puede quedar como archivo en el espacio privado hasta que borres los datos de la aplicación o la desinstales. Borrar los datos de la aplicación o desinstalarla elimina los datos de su almacenamiento privado.</p>
-      <p>Los archivos de audio que se guarden en <code>Music/KISS</code> están en almacenamiento compartido: pueden permanecer después de desinstalar Kiss Music y debes borrarlos con el gestor de archivos o las opciones del dispositivo si ya no los deseas. La eliminación de datos conservados por Apple, Google o un panel de descargas ajeno a AbstracDev depende de esos terceros.</p>
-      <p>Las conexiones con Apple y Google usan HTTPS. El panel de descargas admite direcciones HTTPS y HTTP: si configuras una dirección <code>http://</code>, los datos enviados al panel pueden viajar sin cifrar. Recomendamos usar HTTPS y un panel de confianza. Los datos locales se almacenan en el espacio de la aplicación de Android, con la excepción de los archivos de música guardados en la carpeta compartida.</p>
+      <p>Los archivos de audio que se guarden en <code>Music/KISS</code> están en almacenamiento compartido: pueden permanecer después de desinstalar Kiss Music y debes borrarlos con el gestor de archivos o las opciones del dispositivo si ya no los deseas. La eliminación de datos conservados por Apple, Google o el servidor KissMusic depende de quienes los administren.</p>
+      <p>Las conexiones con Apple, Google y el servidor KissMusic usan HTTPS. Los datos locales se almacenan en el espacio de la aplicación de Android, con la excepción de los archivos de música guardados en la carpeta compartida.</p>
     </section>
 
     <section aria-labelledby="derechos">

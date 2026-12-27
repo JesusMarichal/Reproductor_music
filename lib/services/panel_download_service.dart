@@ -48,7 +48,7 @@ class PanelDownloadService {
       rethrow;
     } catch (_) {
       throw const PanelDownloadException(
-        'No se pudo conectar con el panel. Revisa que esté abierto y la dirección configurada.',
+        'No se pudo conectar con el servidor KissMusic. Revisa tu conexión.',
       );
     }
   }

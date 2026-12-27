@@ -16,7 +16,7 @@ class PrivacyPolicyView extends StatelessWidget {
           Text('Kiss Music · AbstracDev', style: textTheme.labelLarge),
           const SizedBox(height: 8),
           Text(
-            'Actualizada el 15 de diciembre de 2026',
+            'Actualizada el 27 de diciembre de 2026',
             style: textTheme.bodySmall,
           ),
           const SizedBox(height: 20),
@@ -26,7 +26,7 @@ class PrivacyPolicyView extends StatelessWidget {
           const _Section(
             title: 'Datos en el dispositivo',
             body:
-                'La aplicación lee archivos de audio y sus metadatos (título, artista, álbum, duración y carátula) para mostrarlos y reproducirlos. La búsqueda en Biblioteca se realiza en el dispositivo. Tu nombre y foto de perfil son opcionales y se guardan en el espacio privado de la app. También se guardan localmente favoritos, listas, nombres editados, tema, color, dirección del panel de descargas e historial de trabajos. No se crea una cuenta.',
+                'La aplicación lee archivos de audio y sus metadatos (título, artista, álbum, duración y carátula) para mostrarlos y reproducirlos. La búsqueda en Biblioteca se realiza en el dispositivo. Tu nombre y foto de perfil son opcionales y se guardan en el espacio privado de la app. También se guardan localmente favoritos, listas, nombres editados, tema, color e historial de trabajos de descarga. No se crea una cuenta.',
           ),
           const _Section(
             title: 'Permisos',
@@ -36,12 +36,12 @@ class PrivacyPolicyView extends StatelessWidget {
           const _Section(
             title: 'Servicios externos',
             body:
-                'Cuando falta una carátula, la app puede enviar el título y artista de la canción a Apple iTunes para buscar metadatos e imágenes. Apple recibe también datos técnicos de conexión, como la dirección IP. Si configuras un panel de descargas y solicitas una descarga, la app le envía la dirección e identificador del video de YouTube, título, canal, miniatura, duración y configuración de la descarga; el panel también puede recibir tu dirección IP. La app consulta a Google Play si existe una actualización obligatoria. La búsqueda en Internet se realiza a través del panel configurado, que consulta YouTube y puede recibir el texto de búsqueda y tu dirección IP. No se integran redes publicitarias ni servicios de analítica.',
+                'Cuando falta una carátula, la app puede enviar el título y artista de la canción a Apple iTunes para buscar metadatos e imágenes. Apple recibe también datos técnicos de conexión, como la dirección IP. Si solicitas una descarga, la app envía al servidor KissMusic la dirección e identificador del video de YouTube, título, canal, miniatura, duración y configuración de la descarga; el servidor también puede recibir tu dirección IP. La app consulta a Google Play si existe una actualización obligatoria. La búsqueda en Internet se realiza a través del servidor KissMusic, que consulta YouTube y puede recibir el texto de búsqueda y tu dirección IP. No se integran redes publicitarias ni servicios de analítica.',
           ),
           const _Section(
             title: 'Conservación y seguridad',
             body:
-                'El perfil, las preferencias y el historial local permanecen hasta que los cambies, elimines los datos de la app o la desinstales. Puedes quitar la foto desde Perfil. Los archivos descargados se guardan en Music/KISS y pueden permanecer tras desinstalar la app; puedes borrarlos con el gestor de archivos. Apple y Google usan HTTPS. Si configuras un panel con http://, esa conexión puede no estar cifrada; recomendamos https://. La conservación de datos en un panel que configures o en servicios de Apple y Google depende de esos terceros.',
+                'El perfil, las preferencias y el historial local permanecen hasta que los cambies, elimines los datos de la app o la desinstales. Puedes quitar la foto desde Perfil. Los archivos descargados se guardan en Music/KISS y pueden permanecer tras desinstalar la app; puedes borrarlos con el gestor de archivos. Las conexiones con Apple, Google y el servidor KissMusic usan HTTPS. La conservación de datos en estos servicios depende de quienes los administren.',
           ),
           const _Section(
             title: 'Tus opciones y contacto',
