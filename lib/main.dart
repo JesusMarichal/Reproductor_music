@@ -37,6 +37,15 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final savedTheme = prefs.getString('theme_key');
   final savedAccent = prefs.getString('accent_key');
+  final savedPlayerStyle = prefs.getString('player_style_key');
+  final savedFlagshipBg = prefs.getString('flagship_bg_style_key');
+  final savedIpodTheme = prefs.getString('ipod_theme_key');
+  final savedBedsideTint = prefs.getString('bedside_tint_key');
+  final savedBedsideClock = prefs.getString('bedside_clock_face_key');
+  final savedDiscLabel = prefs.getString('disc_label_mode_key');
+  final savedPosterViz = prefs.getBool('poster_visualizer_key');
+  final savedVideoFit = prefs.getBool('video_whole_fit_key');
+  final savedBedsideTurned = prefs.getBool('bedside_tiles_turned_key');
   final hasSeenIntro = prefs.getBool('has_seen_intro_v1') ?? false;
 
   runApp(
@@ -44,6 +53,15 @@ Future<void> main() async {
       create: (_) => ThemeController(
         initialKey: savedTheme,
         initialAccentKey: savedAccent,
+        initialPlayerStyleKey: savedPlayerStyle,
+        initialFlagshipBgKey: savedFlagshipBg,
+        initialIpodThemeKey: savedIpodTheme,
+        initialBedsideTintKey: savedBedsideTint,
+        initialBedsideClockKey: savedBedsideClock,
+        initialDiscLabelKey: savedDiscLabel,
+        initialPosterVisualizer: savedPosterViz,
+        initialVideoWholeFit: savedVideoFit,
+        initialBedsideTurned: savedBedsideTurned,
       ),
       child: KissMusicApp(hasSeenIntro: hasSeenIntro),
     ),

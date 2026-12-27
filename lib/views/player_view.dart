@@ -11,12 +11,18 @@ import 'package:provider/provider.dart';
 
 import '../controllers/home_controller.dart';
 import '../controllers/playlist_controller.dart';
+import '../controllers/theme_controller.dart';
+import '../models/player_style.dart';
 import '../models/song.dart';
 import '../services/artwork_cache.dart';
 import '../theme/app_theme.dart';
+import '../widgets/mixing_note.dart';
 import '../widgets/now_playing_indicator.dart';
 import '../widgets/player_seekbar.dart';
 import '../widgets/song_artwork.dart' show SongArtwork, artworkFlightShuttle;
+import 'player_styles/player_selector_overlay.dart';
+import 'player_styles/player_style_renderer.dart';
+import 'player_styles/style_common.dart';
 
 /// Reproductor a pantalla completa, al estilo de YouTube Music: fondo teñido
 /// con el color de la carátula, controles en blanco y la cola en una hoja
@@ -50,6 +56,8 @@ class _PlayerViewState extends State<PlayerView> {
   /// Color dominante de la carátula, ya oscurecido para el fondo.
   Color _tint = _kFallbackTint;
   static final Map<String, Color> _tintCache = {};
+  ExtractedArtworkColors _extractedColors = ExtractedArtworkColors.fallback;
+  bool _selectorOpen = false;
 
   final DraggableScrollableController _sheet = DraggableScrollableController();
 
@@ -85,6 +93,9 @@ class _PlayerViewState extends State<PlayerView> {
       _artworkSongId = ArtworkCache.keyOf(song);
       _artworkBytes = ArtworkCache.instance.peek(song);
       _tint = _tintCache[_artworkSongId] ?? _kFallbackTint;
+      _extractedColors =
+          ArtworkPaletteExtractor.peek(_artworkSongId!) ??
+          ExtractedArtworkColors.fallback;
       _updateTint(_artworkSongId!, _artworkBytes);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -116,14 +127,27 @@ class _PlayerViewState extends State<PlayerView> {
   Future<void> _updateTint(String key, Uint8List? bytes) async {
     _decodeBleedAfterEntry(key, bytes);
     final cached = _tintCache[key];
+    final extractedFuture = ArtworkPaletteExtractor.extract(key, bytes);
     final tint = cached ?? (bytes == null ? null : await _dominantTint(bytes));
+    final extracted = await extractedFuture;
     if (tint != null) _tintCache[key] = tint;
     if (!mounted || _artworkSongId != key) return;
     _afterEntry(() {
       if (!mounted || _artworkSongId != key) return;
       final nextTint = tint ?? _kFallbackTint;
-      if (_tint != nextTint) setState(() => _tint = nextTint);
+      if (_tint != nextTint || _extractedColors != extracted) {
+        setState(() {
+          _tint = nextTint;
+          _extractedColors = extracted;
+        });
+      }
     });
+  }
+
+  void _openStyleSelector() {
+    if (_selectorOpen) return;
+    HapticFeedback.heavyImpact();
+    setState(() => _selectorOpen = true);
   }
 
   /// La imagen difuminada de la cola no se ve al entrar. Decodificarla
@@ -220,6 +244,8 @@ class _PlayerViewState extends State<PlayerView> {
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<HomeController>();
+    final themeCtrl = context.watch<ThemeController>();
+    final playerStyle = themeCtrl.playerStyle;
     final song = controller.currentSong;
 
     if (song == null) {
@@ -242,6 +268,8 @@ class _PlayerViewState extends State<PlayerView> {
       if (cached != null || ArtworkCache.instance.contains(song)) {
         _artworkBytes = cached;
         _tint = _tintCache[key] ?? _tint;
+        _extractedColors =
+            ArtworkPaletteExtractor.peek(key) ?? _extractedColors;
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _updateTint(key, cached),
         );
@@ -256,6 +284,19 @@ class _PlayerViewState extends State<PlayerView> {
         controller.currentMixedPlaylistTitle ??
         'Reproduciendo';
 
+    final callbacks = PlayerStyleCallbacks(
+      onClose: () => Navigator.of(context).maybePop(),
+      onOpenQueue: () => _showQueueModal(context, sourceTitle),
+      onOpenDetails: () => _showSongDetails(context, song),
+      onAddToPlaylist: () => showAddToPlaylistSheet(context),
+      onOpenMoreSheet: () => _showMoreSheet(
+        context,
+        () => _showQueueModal(context, sourceTitle),
+        onOpenStyleSelector: _openStyleSelector,
+      ),
+      onOpenStyleSelector: _openStyleSelector,
+    );
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
@@ -266,93 +307,219 @@ class _PlayerViewState extends State<PlayerView> {
         body: Stack(
           fit: StackFit.expand,
           children: [
-            RepaintBoundary(
-              child: AnimatedSwitcher(
-                duration: AppDuration.slow,
-                layoutBuilder: (current, previous) => Stack(
-                  fit: StackFit.expand,
-                  children: [...previous, if (current != null) current],
-                ),
-                child: _BakedBackdrop(
-                  key: ValueKey((_tint, _noise)),
-                  tint: _tint,
-                  noise: _noise,
+            // Gesto de Mochy Music: mantener presionado en el reproductor abre
+            // el selector de estilos.
+            GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onLongPress: _selectorOpen ? null : _openStyleSelector,
+              child: PlayerStyleRenderer(
+                style: playerStyle,
+                song: song,
+                artworkBytes: _artworkBytes,
+                colors: _extractedColors,
+                callbacks: callbacks,
+                flagshipBuilder: (ctx) => _buildFlagshipPlayer(
+                  ctx,
+                  controller,
+                  themeCtrl,
+                  song,
+                  sourceTitle,
                 ),
               ),
             ),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final padding = MediaQuery.paddingOf(context);
-                final height = constraints.maxHeight;
-                _sheetMin = ((_kQueuePeek + padding.bottom) / height).clamp(
-                  0.05,
-                  0.3,
-                );
-                return Stack(
-                  children: [
-                    // Con la cola abierta la carátula pasa a ser el fondo de
-                    // la parte superior, como en YT Music. Tamaño fijo (el
-                    // de la cola abierta): sólo cambia su opacidad.
-                    if (_bleedImage != null)
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: height * (1 - _sheetMax) * 0.82,
-                        child: IgnorePointer(
-                          child: RepaintBoundary(
-                            child: CustomPaint(
-                              painter: _FullBleedPainter(
-                                image: _bleedImage!,
-                                t: _queueT,
-                                tint: _tint,
-                              ),
-                            ),
-                          ),
+            if (_selectorOpen)
+              PlayerSelectorOverlay(
+                song: song,
+                artworkBytes: _artworkBytes,
+                colors: _extractedColors,
+                initialStyle: playerStyle,
+                onClose: () => setState(() => _selectorOpen = false),
+                onSelectStyle: (picked) {
+                  themeCtrl.setPlayerStyle(picked);
+                  setState(() => _selectorOpen = false);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showQueueModal(BuildContext context, String sourceTitle) {
+    final home = context.read<HomeController>();
+    final player = home.audioService.player;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF16161A),
+      builder: (sheetCtx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.58,
+        minChildSize: 0.35,
+        maxChildSize: 0.85,
+        builder: (ctx, scrollController) => Column(
+          children: [
+            _QueueHeader(sourceTitle: sourceTitle),
+            Expanded(
+              child: StreamBuilder<SequenceState?>(
+                stream: player.sequenceStateStream,
+                initialData: player.sequenceState,
+                builder: (context, snapshot) {
+                  final state = snapshot.data;
+                  final current = state?.currentIndex;
+                  if (state == null || current == null) {
+                    return const SizedBox.shrink();
+                  }
+                  final order = state.shuffleModeEnabled
+                      ? state.shuffleIndices
+                      : List<int>.generate(state.sequence.length, (i) => i);
+                  final start = order.indexOf(current);
+                  final upcoming = start < 0 ? <int>[] : order.sublist(start);
+                  final canReorder = !state.shuffleModeEnabled;
+
+                  return ReorderableListView.builder(
+                    scrollController: scrollController,
+                    itemCount: upcoming.length,
+                    onReorder: (from, to) {
+                      if (to > from) to -= 1;
+                      if (from == 0 || to < 1) to = 1;
+                      if (from == to) return;
+                      home.audioService.moveQueueItem(
+                        upcoming[from],
+                        upcoming[to],
+                      );
+                    },
+                    itemBuilder: (context, i) {
+                      final index = upcoming[i];
+                      final tag = state.sequence[index].tag;
+                      return _QueueTile(
+                        key: ValueKey(
+                          'modal-${state.sequence[index].hashCode}-$index',
                         ),
-                      ),
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: height * (1 - _sheetMin),
-                      child: _PlayerContent(
-                        song: song,
-                        bytes: _artworkBytes,
-                        queueT: _queueT,
-                        queueOpen: _queueOpen,
-                        travel: height * (_sheetMax - _sheetMin),
-                        topPadding: padding.top,
-                        onToggleQueue: () => _setQueueOpen(!_queueOpen.value),
-                      ),
-                    ),
-                    DraggableScrollableSheet(
-                      controller: _sheet,
-                      initialChildSize: _sheetMin,
-                      minChildSize: _sheetMin,
-                      maxChildSize: _sheetMax,
-                      snap: true,
-                      // Sin esto, al soltar la hoja termina el recorrido a la
-                      // velocidad del dedo: si se suelta despacio tarda
-                      // segundos en asentarse y parece que se queda pegada.
-                      snapAnimationDuration: _kQueueSnap,
-                      builder: (context, scrollController) => _QueueSheet(
-                        scrollController: scrollController,
-                        queueT: _queueT,
-                        sourceTitle: sourceTitle,
-                        bottomPadding: padding.bottom,
-                        onHandleTap: () => _setQueueOpen(_queueT.value < 0.5),
-                        onHandleDrag: (dy) => _dragSheet(dy, height),
-                        onHandleDragEnd: _endSheetDrag,
-                      ),
-                    ),
-                  ],
-                );
-              },
+                        index: i,
+                        item: tag is a.MediaItem ? tag : null,
+                        current: i == 0,
+                        reorderable: canReorder && i > 0,
+                        onTap: () {
+                          home.audioService.playIndex(index);
+                          Navigator.pop(sheetCtx);
+                        },
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildFlagshipPlayer(
+    BuildContext context,
+    HomeController controller,
+    ThemeController themeCtrl,
+    Song song,
+    String sourceTitle,
+  ) {
+    final bgStyle = themeCtrl.flagshipBgStyle;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (bgStyle == FlagshipBackgroundStyle.coverGradient)
+          RepaintBoundary(
+            child: AnimatedSwitcher(
+              duration: AppDuration.slow,
+              layoutBuilder: (current, previous) => Stack(
+                fit: StackFit.expand,
+                children: [...previous, if (current != null) current],
+              ),
+              child: _BakedBackdrop(
+                key: ValueKey((_tint, _noise)),
+                tint: _tint,
+                noise: _noise,
+              ),
+            ),
+          )
+        else
+          MochyBackdrop(
+            colors: _extractedColors,
+            style: bgStyle,
+            animate: !_selectorOpen,
+          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final padding = MediaQuery.paddingOf(context);
+            final height = constraints.maxHeight;
+            _sheetMin = ((_kQueuePeek + padding.bottom) / height).clamp(
+              0.05,
+              0.3,
+            );
+            return Stack(
+              children: [
+                // Con la cola abierta la carátula pasa a ser el fondo de
+                // la parte superior, como en YT Music. Tamaño fijo (el
+                // de la cola abierta): sólo cambia su opacidad.
+                if (_bleedImage != null)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: height * (1 - _sheetMax) * 0.82,
+                    child: IgnorePointer(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _FullBleedPainter(
+                            image: _bleedImage!,
+                            t: _queueT,
+                            tint: _tint,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: height * (1 - _sheetMin),
+                  child: _PlayerContent(
+                    song: song,
+                    bytes: _artworkBytes,
+                    queueT: _queueT,
+                    queueOpen: _queueOpen,
+                    travel: height * (_sheetMax - _sheetMin),
+                    topPadding: padding.top,
+                    onToggleQueue: () => _setQueueOpen(!_queueOpen.value),
+                    onOpenStyleSelector: _openStyleSelector,
+                  ),
+                ),
+                DraggableScrollableSheet(
+                  controller: _sheet,
+                  initialChildSize: _sheetMin,
+                  minChildSize: _sheetMin,
+                  maxChildSize: _sheetMax,
+                  snap: true,
+                  // Sin esto, al soltar la hoja termina el recorrido a la
+                  // velocidad del dedo: si se suelta despacio tarda
+                  // segundos en asentarse y parece que se queda pegada.
+                  snapAnimationDuration: _kQueueSnap,
+                  builder: (context, scrollController) => _QueueSheet(
+                    scrollController: scrollController,
+                    queueT: _queueT,
+                    sourceTitle: sourceTitle,
+                    bottomPadding: padding.bottom,
+                    onHandleTap: () => _setQueueOpen(_queueT.value < 0.5),
+                    onHandleDrag: (dy) => _dragSheet(dy, height),
+                    onHandleDragEnd: _endSheetDrag,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }
@@ -691,6 +858,7 @@ class _PlayerContent extends StatelessWidget {
     required this.travel,
     required this.topPadding,
     required this.onToggleQueue,
+    required this.onOpenStyleSelector,
   });
 
   final Song song;
@@ -702,6 +870,7 @@ class _PlayerContent extends StatelessWidget {
   final double travel;
   final double topPadding;
   final VoidCallback onToggleQueue;
+  final VoidCallback onOpenStyleSelector;
 
   @override
   Widget build(BuildContext context) {
@@ -716,8 +885,11 @@ class _PlayerContent extends StatelessWidget {
         children: [
           ValueListenableBuilder<bool>(
             valueListenable: queueOpen,
-            builder: (context, open, _) =>
-                _TopBar(queueOpen: open, onToggleQueue: onToggleQueue),
+            builder: (context, open, _) => _TopBar(
+              queueOpen: open,
+              onToggleQueue: onToggleQueue,
+              onOpenStyleSelector: onOpenStyleSelector,
+            ),
           ),
           Expanded(
             child: LayoutBuilder(
@@ -842,10 +1014,15 @@ class _Fade extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.queueOpen, required this.onToggleQueue});
+  const _TopBar({
+    required this.queueOpen,
+    required this.onToggleQueue,
+    required this.onOpenStyleSelector,
+  });
 
   final bool queueOpen;
   final VoidCallback onToggleQueue;
+  final VoidCallback onOpenStyleSelector;
 
   @override
   Widget build(BuildContext context) {
@@ -897,7 +1074,11 @@ class _TopBar extends StatelessWidget {
             tooltip: 'Más opciones',
             color: Colors.white,
             icon: const Icon(Icons.more_vert_rounded),
-            onPressed: () => _showMoreSheet(context, onToggleQueue),
+            onPressed: () => _showMoreSheet(
+              context,
+              onToggleQueue,
+              onOpenStyleSelector: onOpenStyleSelector,
+            ),
           ),
           const SizedBox(width: AppSpacing.xs),
         ],
@@ -1000,6 +1181,7 @@ class _TrackInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final artist = song.artist?.trim();
+    final isMixing = context.read<HomeController>().isCrossfadingListenable;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1008,6 +1190,7 @@ class _TrackInfo extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
+          MixingNoteBanner(isMixing: isMixing),
           Row(
             children: [
               Flexible(
@@ -1693,7 +1876,11 @@ void _showSongDetails(BuildContext context, Song song) {
 }
 
 /// Menú de los tres puntos.
-void _showMoreSheet(BuildContext context, VoidCallback onShowQueue) {
+void _showMoreSheet(
+  BuildContext context,
+  VoidCallback onShowQueue, {
+  VoidCallback? onOpenStyleSelector,
+}) {
   final controller = context.read<HomeController>();
   final song = controller.currentSong;
   if (song == null) return;
@@ -1705,6 +1892,18 @@ void _showMoreSheet(BuildContext context, VoidCallback onShowQueue) {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (onOpenStyleSelector != null)
+            ListTile(
+              leading: const Icon(Icons.palette_outlined),
+              title: const Text('Estilos del reproductor'),
+              subtitle: Text(
+                context.read<ThemeController>().playerStyle.displayName,
+              ),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                onOpenStyleSelector();
+              },
+            ),
           ListTile(
             leading: Icon(
               isFavorite

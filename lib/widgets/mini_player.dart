@@ -9,6 +9,7 @@ import '../services/artwork_cache.dart';
 import '../services/crossfade_player.dart';
 import '../theme/app_theme.dart';
 import '../views/player_view.dart';
+import 'mixing_note.dart';
 import 'scrolling_text.dart';
 import 'song_artwork.dart';
 
@@ -54,6 +55,12 @@ class MiniPlayer extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            MixingNoteBanner(
+                              isMixing: controller.isCrossfadingListenable,
+                              baseColor: colors.textTertiary,
+                              glowColor: colors.primary,
+                              fontSize: 10,
+                            ),
                             ScrollingText(
                               text: song.title,
                               style: context.texts.titleSmall!,

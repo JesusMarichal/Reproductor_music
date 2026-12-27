@@ -195,6 +195,7 @@ class CrossfadePlayer {
   int _standbyRevision = -1;
 
   _Fade? _fade;
+  final ValueNotifier<bool> _isCrossfadingNotifier = ValueNotifier<bool>(false);
 
   /// Tiempo máximo de espera a que la pista entrante empiece a sonar.
   static const Duration _startWaitTimeout = Duration(seconds: 12);
@@ -232,8 +233,18 @@ class CrossfadePlayer {
   int? get nextIndex => _active.nextIndex;
   int? get previousIndex => _active.previousIndex;
 
-  /// Indica si hay una mezcla en curso (útil para diagnósticos).
+  /// Indica si hay una mezcla en curso (útil para diagnósticos e UI).
   bool get isCrossfading => _fade != null;
+
+  /// Notifica en tiempo real cuándo comienza y termina una mezcla entre pistas.
+  ValueListenable<bool> get isCrossfadingListenable => _isCrossfadingNotifier;
+
+  void _setCrossfading(bool value) {
+    if (_disposed) return;
+    if (_isCrossfadingNotifier.value != value) {
+      _isCrossfadingNotifier.value = value;
+    }
+  }
 
   // ---- Configuración ----
 
@@ -539,6 +550,7 @@ class CrossfadePlayer {
       // notificación muestran ya la nueva canción mientras la anterior se apaga).
       _active = incoming;
       _standby = outgoing;
+      _setCrossfading(true);
       for (final proxy in _allProxies) {
         proxy.emitActive();
       }
@@ -547,6 +559,7 @@ class CrossfadePlayer {
       debugPrint('Crossfade: error durante la mezcla: $e');
       if (identical(_fade, fade)) {
         _fade = null;
+        _setCrossfading(false);
         fade.cancel();
         if (identical(_active, incoming)) {
           unawaited(
@@ -652,13 +665,20 @@ class CrossfadePlayer {
     try {
       await outgoing.stop();
     } catch (_) {}
-    if (identical(_fade, fade)) _fade = null;
+    if (identical(_fade, fade)) {
+      _fade = null;
+      _setCrossfading(false);
+    }
   }
 
   void _cancelFade() {
     final fade = _fade;
-    if (fade == null) return;
+    if (fade == null) {
+      _setCrossfading(false);
+      return;
+    }
     _fade = null;
+    _setCrossfading(false);
     fade.cancel();
     final incomingWasSwapped = identical(_active, fade.incoming);
     if (!incomingWasSwapped) {
@@ -719,6 +739,7 @@ class CrossfadePlayer {
     _monitor?.cancel();
     _monitor = null;
     _cancelFade();
+    _isCrossfadingNotifier.dispose();
     for (final proxy in _allProxies) {
       await proxy.close();
     }

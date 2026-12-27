@@ -45,6 +45,13 @@ class HomeController extends BaseController {
   bool crossfadeEnabled = true;
   int crossfadeSeconds = 5;
 
+  /// Indica en tiempo real si dos canciones se están mezclando en este instante.
+  bool get isCrossfading => audioService.player.isCrossfading;
+
+  /// Escuchable para mostrar el indicador "Mezclando…" sin reconstruir vistas.
+  ValueListenable<bool> get isCrossfadingListenable =>
+      audioService.player.isCrossfadingListenable;
+
   StreamSubscription<SequenceState?>? _currentIndexSub;
   StreamSubscription? _playerStateSub;
 
